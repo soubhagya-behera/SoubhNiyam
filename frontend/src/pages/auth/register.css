@@ -203,6 +203,10 @@
 }
 
 @media (max-width: 640px) {
+  .reg .log-lede {
+    display: none;
+  }
+
   .reg .log-title {
     display: block;
   }
