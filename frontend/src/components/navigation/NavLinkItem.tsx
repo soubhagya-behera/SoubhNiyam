@@ -35,7 +35,7 @@ export function NavLinkItem({
       onClick={onNavigate}
       className={({ isActive }) =>
         cn(
-          'ix-nav group relative inline-flex min-h-11 items-center px-3 py-2',
+          'group relative inline-flex min-h-11 items-center px-3 py-2',
           'font-body text-base leading-6 tracking-[0.01em]',
           'transition-colors duration-150 ease-standard',
           isActive ? 'text-ink' : 'text-ink-muted hover:text-ink',

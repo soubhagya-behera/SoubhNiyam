@@ -220,7 +220,7 @@ export function ActivityPage() {
               disabled={events.status === 'loading'}
               aria-busy={events.status === 'loading' || undefined}
               className={cn(
-                'ix-btn ix-secondary ix-lift inline-flex min-h-11 items-center justify-center gap-2.5 rounded-xl border px-6 py-3',
+                'inline-flex min-h-11 items-center justify-center gap-2.5 rounded-xl border px-6 py-3',
                 'font-body text-control leading-6 tracking-[0.01em]',
                 'border-accent/40 bg-surface text-accent',
                 'transition-colors duration-150 ease-standard',
