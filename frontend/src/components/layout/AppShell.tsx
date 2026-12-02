@@ -53,7 +53,7 @@ export function SiteFooter() {
               <li>
                 <Link
                   to={ROUTES.policies}
-                  className="inline-flex min-h-11 items-center font-body text-sm text-ink-muted transition-colors duration-150 ease-standard hover:text-ink"
+                  className="ix-link inline-flex min-h-11 items-center font-body text-sm text-ink-muted transition-colors duration-150 ease-standard hover:text-ink"
                 >
                   Policies
                 </Link>
@@ -61,7 +61,7 @@ export function SiteFooter() {
               <li>
                 <Link
                   to={ROUTES.privacy}
-                  className="inline-flex min-h-11 items-center font-body text-sm text-ink-muted transition-colors duration-150 ease-standard hover:text-ink"
+                  className="ix-link inline-flex min-h-11 items-center font-body text-sm text-ink-muted transition-colors duration-150 ease-standard hover:text-ink"
                 >
                   Privacy Profile
                 </Link>
@@ -69,7 +69,7 @@ export function SiteFooter() {
               <li>
                 <Link
                   to={ROUTES.activity}
-                  className="inline-flex min-h-11 items-center font-body text-sm text-ink-muted transition-colors duration-150 ease-standard hover:text-ink"
+                  className="ix-link inline-flex min-h-11 items-center font-body text-sm text-ink-muted transition-colors duration-150 ease-standard hover:text-ink"
                 >
                   Activity
                 </Link>

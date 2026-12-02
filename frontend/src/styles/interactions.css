@@ -1,0 +1,255 @@
+/**
+ * SoubhNiyam shared interaction system.
+ *
+ * Small, purpose-driven motion for controls and genuinely interactive
+ * surfaces. All rules live in the components layer so page-specific Tailwind
+ * utilities keep overriding colours where they already do. Transform and
+ * opacity carry the motion; nothing here animates layout, blurs the page, or
+ * runs a continuous loop on a control.
+ */
+@layer components {
+  :root {
+    --ix-duration: 150ms;
+    --ix-duration-emphasis: 240ms;
+    --ix-ease: var(--ease-standard);
+    --ix-lift: -2px;
+
+    /* Scoped to this system so the interactions are independent of any
+       page-level palette rollout. Values match the merged Activity page. */
+    --ix-base: #050505;
+    --ix-ink: #f4fff8;
+    --ix-hover: #101a2b;
+    --ix-line-strong: #2a3d5f;
+    --ix-accent: #39ff88;
+    --ix-accent-soft: #a7f3c5;
+    --ix-accent-mid: #6ef7b1;
+    --ix-positive: #37cd8f;
+  }
+
+  .ix-btn {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition-property: transform, box-shadow, border-color, background-color, color;
+    transition-duration: var(--ix-duration);
+    transition-timing-function: var(--ix-ease);
+  }
+
+  .ix-btn:focus-visible {
+    outline: 2px solid var(--ix-accent-soft);
+    outline-offset: 3px;
+  }
+
+  .ix-btn:disabled {
+    transform: none;
+    box-shadow: none;
+    cursor: not-allowed;
+  }
+
+  .ix-lift:hover:not(:disabled) {
+    transform: translateY(var(--ix-lift));
+  }
+
+  .ix-lift:active:not(:disabled) {
+    transform: translateY(0) scale(0.985);
+    transition-duration: 90ms;
+  }
+
+  .ix-lift:disabled {
+    transform: none;
+  }
+
+  .ix-sweep {
+    position: relative;
+    overflow: hidden;
+  }
+
+  .ix-sweep::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: linear-gradient(
+      105deg,
+      transparent 30%,
+      color-mix(in oklab, var(--ix-ink) 22%, transparent) 48%,
+      transparent 66%
+    );
+    transform: translateX(-120%);
+    opacity: 0;
+  }
+
+  @keyframes ix-sweep {
+    0% {
+      transform: translateX(-120%);
+      opacity: 0;
+    }
+    25%,
+    75% {
+      opacity: 1;
+    }
+    100% {
+      transform: translateX(120%);
+      opacity: 0;
+    }
+  }
+
+  .ix-sweep:hover:not(:disabled)::after,
+  .ix-sweep:focus-visible::after {
+    animation: ix-sweep 720ms var(--ix-ease) 1;
+  }
+
+  .ix-primary {
+    border-color: var(--ix-accent);
+    background-color: var(--ix-accent);
+    color: var(--ix-base);
+    box-shadow: inset 0 1px 0 color-mix(in oklab, var(--ix-accent-soft) 35%, transparent);
+  }
+
+  .ix-primary:hover:not(:disabled) {
+    border-color: var(--ix-accent-mid);
+    background-color: var(--ix-accent-mid);
+    box-shadow:
+      inset 0 1px 0 color-mix(in oklab, var(--ix-accent-soft) 45%, transparent),
+      0 0 0 1px color-mix(in oklab, var(--ix-accent-soft) 22%, transparent),
+      0 10px 26px -16px color-mix(in oklab, var(--ix-accent) 70%, transparent);
+  }
+
+  .ix-primary:active:not(:disabled) {
+    border-color: var(--ix-positive);
+    background-color: var(--ix-positive);
+    box-shadow: inset 0 1px 0 color-mix(in oklab, var(--ix-accent-soft) 25%, transparent);
+  }
+
+  .ix-secondary {
+    border-color: var(--ix-line-strong);
+    background-color: transparent;
+    color: var(--ix-ink);
+  }
+
+  .ix-secondary:hover:not(:disabled) {
+    border-color: color-mix(in oklab, var(--ix-accent-soft) 55%, var(--ix-line-strong));
+    background-color: color-mix(in oklab, var(--ix-accent) 6%, transparent);
+    box-shadow:
+      0 0 0 1px color-mix(in oklab, var(--ix-accent) 10%, transparent),
+      0 8px 20px -18px color-mix(in oklab, var(--ix-accent) 60%, transparent);
+  }
+
+  .ix-ghost:hover:not(:disabled),
+  .ix-danger:hover:not(:disabled) {
+    background-color: var(--ix-hover);
+  }
+
+  .ix-arrow {
+    transition: transform var(--ix-duration-emphasis) var(--ix-ease);
+  }
+
+  .ix-btn:hover:not(:disabled) .ix-arrow,
+  .ix-btn:focus-visible .ix-arrow {
+    transform: translateX(3px);
+  }
+
+  .ix-spinner {
+    width: 12px;
+    height: 12px;
+    flex-shrink: 0;
+    border: 1.5px solid color-mix(in oklab, currentColor 25%, transparent);
+    border-top-color: currentColor;
+    border-radius: 50%;
+    animation: ix-spin 700ms linear infinite;
+  }
+
+  @keyframes ix-spin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+
+  .ix-link {
+    position: relative;
+    text-underline-offset: 4px;
+    transition: color var(--ix-duration) var(--ix-ease);
+  }
+
+  .ix-link::after {
+    content: '';
+    position: absolute;
+    right: 0;
+    bottom: -3px;
+    left: 0;
+    height: 1px;
+    background-color: currentColor;
+    opacity: 0.45;
+    transform: scaleX(0);
+    transform-origin: right;
+    transition: transform 220ms var(--ix-ease);
+    pointer-events: none;
+  }
+
+  .ix-link:hover::after,
+  .ix-link:focus-visible::after {
+    transform: scaleX(1);
+    transform-origin: left;
+  }
+
+  .ix-link:focus-visible {
+    outline: 2px solid var(--ix-accent-soft);
+    outline-offset: 3px;
+  }
+
+  .ix-nav {
+    transition: color var(--ix-duration) var(--ix-ease);
+  }
+
+  .ix-nav:focus-visible {
+    outline: 2px solid var(--ix-accent-soft);
+    outline-offset: 2px;
+  }
+
+  .ix-nav .ix-nav-icon {
+    transition: transform var(--ix-duration-emphasis) var(--ix-ease);
+  }
+
+  .ix-nav:hover .ix-nav-icon {
+    transform: translateX(2px);
+  }
+
+  .ix-card {
+    transition-property: transform, border-color, background-color, box-shadow;
+    transition-duration: var(--ix-duration);
+    transition-timing-function: var(--ix-ease);
+  }
+
+  .ix-card:hover {
+    transform: translateY(var(--ix-lift));
+    border-color: var(--ix-line-strong);
+    box-shadow:
+      0 0 0 1px color-mix(in oklab, var(--ix-accent-soft) 18%, transparent),
+      0 14px 30px -26px rgb(0 0 0 / 95%);
+  }
+
+  .ix-card:focus-visible {
+    outline: 2px solid var(--ix-accent-soft);
+    outline-offset: 3px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .ix-lift:hover:not(:disabled),
+    .ix-lift:active:not(:disabled),
+    .ix-nav:hover .ix-nav-icon,
+    .ix-card:hover {
+      transform: none;
+    }
+
+    .ix-sweep:hover:not(:disabled)::after,
+    .ix-sweep:focus-visible:not(:disabled)::after {
+      animation: none;
+      opacity: 0;
+    }
+
+    .ix-spinner {
+      animation: none;
+    }
+  }
+}

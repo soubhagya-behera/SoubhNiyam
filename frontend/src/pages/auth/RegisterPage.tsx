@@ -146,7 +146,7 @@ export function RegisterPage() {
             >
               <BrandMark />
             </Link>
-            <Link to={ROUTES.home} className="reg-back">
+            <Link to={ROUTES.home} className="reg-back ix-link">
               <ArrowLeft size={16} aria-hidden="true" />
               Back to overview
             </Link>
@@ -290,13 +290,14 @@ export function RegisterPage() {
                 <div className="reg-submit-row">
                   <button
                     type="submit"
-                    className="reg-submit"
+                    className="reg-submit ix-btn ix-lift ix-sweep"
                     disabled={isSubmitting}
                     aria-busy={isSubmitting || undefined}
                   >
+                    {isSubmitting ? <span className="ix-spinner" aria-hidden="true" /> : null}
                     <span>{isSubmitting ? 'Creating account…' : 'Register'}</span>
                     {isSubmitting ? null : (
-                      <ArrowRight size={18} aria-hidden="true" className="reg-submit-arrow" />
+                      <ArrowRight size={18} aria-hidden="true" className="reg-submit-arrow ix-arrow" />
                     )}
                   </button>
                 </div>

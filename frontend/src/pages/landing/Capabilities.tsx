@@ -70,7 +70,7 @@ export function Capabilities() {
                   <ArrowRight
                     aria-hidden="true"
                     size={16}
-                    className="pie-cap-arrow"
+                    className="pie-cap-arrow ix-arrow"
                   />
                 </button>
               </li>

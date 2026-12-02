@@ -30,7 +30,7 @@ export function AppNavigation() {
         <div className="flex h-16 items-center justify-between gap-4 md:h-20 lg:h-16">
           <Link
             to={ROUTES.app}
-            className="flex min-h-11 items-center"
+            className="ix-link flex min-h-11 items-center"
             aria-label="SoubhNiyam — Overview"
           >
             <BrandMark />
@@ -55,7 +55,7 @@ export function AppNavigation() {
             <button
               type="button"
               onClick={() => void signOut()}
-              className="inline-flex min-h-11 items-center border border-line-strong px-4 font-body text-base text-ink transition-colors duration-150 ease-standard hover:border-ink hover:bg-surface"
+              className="ix-btn ix-lift inline-flex min-h-11 items-center border border-line-strong px-4 font-body text-base text-ink transition-colors duration-150 ease-standard hover:border-ink hover:bg-surface"
             >
               Logout
             </button>
@@ -102,7 +102,7 @@ export function AppNavigation() {
                 close()
                 void signOut()
               }}
-              className="inline-flex min-h-11 w-full items-center justify-center border border-line-strong font-body text-base text-ink transition-colors duration-150 ease-standard hover:border-ink"
+              className="ix-btn ix-lift inline-flex min-h-11 w-full items-center justify-center border border-line-strong font-body text-base text-ink transition-colors duration-150 ease-standard hover:border-ink"
             >
               Logout
             </button>

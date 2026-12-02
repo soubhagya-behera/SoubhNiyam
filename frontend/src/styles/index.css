@@ -6,6 +6,7 @@
  * Do not substitute generic SaaS values here.
  */
 @import 'tailwindcss';
+@import './interactions.css';
 
 @theme {
   /* ---- Foundation -------------------------------------------------- */
