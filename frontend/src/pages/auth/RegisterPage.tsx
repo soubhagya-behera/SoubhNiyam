@@ -6,79 +6,106 @@ import type { Variants } from 'framer-motion'
 import {
   ArrowLeft,
   ArrowRight,
+  BarChart3,
+  Check,
   Eye,
   EyeOff,
-  GitCompareArrows,
-  History,
+  Layers,
   Lock,
   Mail,
-  TrendingUp,
+  ShieldCheck,
+  Zap,
 } from 'lucide-react'
 import { isApiError, toErrorMessage } from '../../api/errors'
 import { useAuth } from '../../auth/AuthContext'
 import { BrandMark } from '../../components/navigation/BrandMark'
 import { ROUTES } from '../../app/routes'
 import { cn } from '../../lib/cn'
-import { RegisterArtwork } from './RegisterArtwork'
+import './login.css'
+import './login-form.css'
+import './login-motion.css'
 import './register.css'
 
-/** Mirrors the backend's `RegisterRequest` size constraint. */
+/** Mirrors the backend's authoritative registration password policy. */
 const MIN_PASSWORD_LENGTH = 8
+const MAX_PASSWORD_UTF8_BYTES = 72
 
-const TITLE_LEAD = 'See what changed.'
-const TITLE_ACCENT = 'Know what matters.'
 const FEATURES = [
-  { label: 'Change tracking', Icon: GitCompareArrows },
-  { label: 'Impact insights', Icon: TrendingUp },
-  { label: 'Version history', Icon: History },
+  { label: 'Real-time\ntracking', Icon: Zap },
+  { label: 'Impact\ninsights', Icon: BarChart3 },
+  { label: 'Version\nhistory', Icon: Layers },
 ]
 
 const EASE: [number, number, number, number] = [0.16, 1, 0.3, 1]
 
 const storyItem: Variants = {
-  hidden: { opacity: 0, y: 16 },
+  hidden: { opacity: 0, y: 14 },
   shown: {
     opacity: 1,
     y: 0,
-    transition: { duration: 0.65, ease: EASE },
+    transition: { duration: 0.5, ease: EASE },
   },
 }
 
 const storyStagger: Variants = {
   hidden: {},
-  shown: { transition: { staggerChildren: 0.09, delayChildren: 0.05 } },
+  shown: { transition: { staggerChildren: 0.08, delayChildren: 0.04 } },
 }
 
-/** One headline line revealed word by word through a clipped mask. */
-function TitleLine({
-  text,
-  accent = false,
-  baseDelay,
-}: {
-  text: string
-  accent?: boolean
-  baseDelay: number
-}) {
-  const words = text.split(' ')
+const titleStagger: Variants = {
+  hidden: {},
+  shown: { transition: { staggerChildren: 0.07 } },
+}
+
+const titleLine: Variants = {
+  hidden: { opacity: 0, y: 12 },
+  shown: {
+    opacity: 1,
+    y: 0,
+    transition: { duration: 0.5, ease: EASE },
+  },
+}
+
+const panelStagger: Variants = {
+  hidden: {},
+  shown: { transition: { staggerChildren: 0.07, delayChildren: 0.12 } },
+}
+
+const panelItem: Variants = {
+  hidden: { opacity: 0, y: 12 },
+  shown: {
+    opacity: 1,
+    y: 0,
+    transition: { duration: 0.45, ease: EASE },
+  },
+}
+
+/** Same decorative layer as Login, driven entirely by login-motion.css. */
+function RegisterBackdrop() {
   return (
-    <span className={cn('reg-title-line', accent && 'reg-title-accent')} aria-hidden="true">
-      {words.map((word, index) => (
-        <span key={`${word}-${index}`} className="reg-word">
-          <motion.span
-            className="reg-word-inner"
-            initial={{ y: '112%' }}
-            animate={{ y: '0%' }}
-            transition={{
-              duration: 0.75,
-              ease: EASE,
-              delay: baseDelay + index * 0.06,
-            }}
-          >
-            {word}
-          </motion.span>
-        </span>
-      ))}
-    </span>
+    <div className="log-backdrop" aria-hidden="true">
+      <div className="log-grid-dots log-grid-dots--top" />
+      <div className="log-grid-dots log-grid-dots--left" />
+      <div className="log-grid-dots log-grid-dots--right" />
+      <svg
+        className="log-circuits"
+        viewBox="0 0 1440 900"
+        preserveAspectRatio="xMidYMid slice"
+        focusable="false"
+      >
+        <path className="log-trace" d="M500 278 L604 216 L718 216 L758 176" />
+        <path className="log-trace" d="M548 332 L632 332 L730 398 L860 398" />
+        <path className="log-trace" d="M690 452 L766 452 L820 506 L940 506" />
+        <path className="log-trace" d="M60 762 L176 762 L226 712 L340 712" />
+        <path className="log-trace" d="M286 806 L470 806 L518 758 L648 758" />
+        <path className="log-trace log-trace--flow" d="M500 278 L604 216 L718 216 L758 176" />
+        <path className="log-trace log-trace--flow" d="M690 452 L766 452 L820 506 L940 506" />
+        <circle className="log-node" cx="718" cy="216" r="2.5" />
+        <circle className="log-node log-node--delay" cx="766" cy="452" r="2.5" />
+        <circle className="log-node log-node--late" cx="226" cy="712" r="2.5" />
+      </svg>
+      <div className="log-scanline" />
+    </div>
   )
 }
 
@@ -91,11 +118,17 @@ export function RegisterPage() {
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [formError, setFormError] = useState<string | null>(null)
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({})
+
   const emailId = useId()
   const passwordId = useId()
   const emailErrorId = `${emailId}-error`
-  const passwordHintId = `${passwordId}-hint`
+  const passwordRulesId = `${passwordId}-rules`
   const passwordErrorId = `${passwordId}-error`
+
+  const hasMinLength = password.length >= MIN_PASSWORD_LENGTH
+  const hasValidBytes =
+    password.length > 0 &&
+    new TextEncoder().encode(password).length <= MAX_PASSWORD_UTF8_BYTES
 
   if (status === 'authenticated') {
     return <Navigate to={ROUTES.app} replace />
@@ -106,8 +139,6 @@ export function RegisterPage() {
     setFormError(null)
     setFieldErrors({})
 
-    // Client-side guard mirrors the server constraint so the user gets an
-    // immediate answer instead of a round trip.
     if (password.length < MIN_PASSWORD_LENGTH) {
       setFieldErrors({
         password: `Use at least ${MIN_PASSWORD_LENGTH} characters.`,
@@ -136,180 +167,271 @@ export function RegisterPage() {
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className="pie reg">
-        <header className="reg-header">
-          <div className="shell-frame reg-header-inner">
+      <div className="log reg">
+        <RegisterBackdrop />
+
+        <header className="log-header">
+          <div className="shell-frame log-header-inner">
             <Link
               to={ROUTES.home}
-              className="flex min-h-11 items-center"
-              aria-label="SoubhNiyam — home"
+              className="log-brand"
+              aria-label="SoubhNiyam home"
             >
               <BrandMark />
+              <span className="log-brand-dot" aria-hidden="true" />
             </Link>
-            <Link to={ROUTES.home} className="reg-back">
-              <ArrowLeft size={16} aria-hidden="true" />
-              Back to overview
-            </Link>
+            <div className="log-header-right">
+              <p className="log-header-meta">
+                SYSTEM ACCESS
+                <span className="log-header-slash">/</span>
+                SECURE GATEWAY
+              </p>
+              <span className="log-header-divider" aria-hidden="true" />
+              <Link to={ROUTES.home} className="log-back ix-link">
+                <ArrowLeft size={16} aria-hidden="true" />
+                Back to overview
+              </Link>
+            </div>
           </div>
         </header>
 
-        <main className="reg-main">
-          <div className="reg-left">
-            <motion.section
-              className="reg-story"
-              aria-labelledby="reg-title"
-              initial="hidden"
-              animate="shown"
-              variants={storyStagger}
-            >
-              <motion.p className="reg-eyebrow" variants={storyItem}>
-                POLICY CHANGE INTELLIGENCE
-              </motion.p>
+        <main className="log-main">
+          <div className="shell-frame">
+            <div className="log-grid">
+              <motion.section
+                className="log-left"
+                aria-labelledby="reg-title"
+                initial="hidden"
+                animate="shown"
+                variants={storyStagger}
+              >
+                <motion.p className="log-eyebrow" variants={storyItem}>
+                  POLICY CHANGE INTELLIGENCE
+                  <span className="log-eyebrow-slash">/</span>
+                  <span className="log-eyebrow-node">NODE 01</span>
+                </motion.p>
 
-              <h1 id="reg-title" className="reg-title" aria-label={`${TITLE_LEAD} ${TITLE_ACCENT}`}>
-                <TitleLine text={TITLE_LEAD} baseDelay={0.12} />
-                <TitleLine text={TITLE_ACCENT} accent baseDelay={0.28} />
-              </h1>
+                <motion.h1
+                  id="reg-title"
+                  className="log-title"
+                  variants={titleStagger}
+                >
+                  <motion.span className="log-title-line" variants={titleLine}>
+                    Create your
+                  </motion.span>
+                  <motion.span className="log-title-line" variants={titleLine}>
+                    workspace.
+                  </motion.span>
+                  <motion.span
+                    className="log-title-line log-title-accent"
+                    variants={titleLine}
+                  >
+                    Drive real impact.
+                  </motion.span>
+                </motion.h1>
 
-              <motion.p className="reg-lede" variants={storyItem}>
-                Track policy changes and understand their impact.
-              </motion.p>
+                <motion.p className="log-lede" variants={storyItem}>
+                  Set up your account to track policy changes, assess their
+                  impact and stay ahead.
+                </motion.p>
 
-              <motion.ul className="reg-features" variants={storyItem} aria-label="Highlights">
-                {FEATURES.map(({ label, Icon }) => (
-                  <li key={label}>
-                    <Icon size={15} aria-hidden="true" className="reg-feature-icon" />
-                    {label}
-                  </li>
-                ))}
-              </motion.ul>
-            </motion.section>
+                <motion.ul
+                  className="reg-features"
+                  variants={storyItem}
+                  aria-label="Workspace highlights"
+                >
+                  {FEATURES.map(({ label, Icon }) => (
+                    <li key={label}>
+                      <span className="reg-feature-tile" aria-hidden="true">
+                        <Icon size={16} />
+                      </span>
+                      <span className="reg-feature-label">
+                        {label.split('\n').map((line, index) => (
+                          <span key={`${label}-${index}`}>{line}</span>
+                        ))}
+                      </span>
+                    </li>
+                  ))}
+                </motion.ul>
 
-            <RegisterArtwork />
-          </div>
+                <motion.div
+                  className="log-status-strip"
+                  variants={storyItem}
+                  aria-label="Registration security status"
+                >
+                  <span className="log-terminal" aria-hidden="true">
+                    <span className="log-terminal-prompt">&gt;_</span>
+                    <span className="log-terminal-cursor" />
+                  </span>
+                  <span className="log-status-divider" aria-hidden="true" />
+                  <span className="log-status-label">SECURE REGISTRATION</span>
+                  <span className="log-status-divider" aria-hidden="true" />
+                  <span className="log-status-live">
+                    <span className="log-status-dot" aria-hidden="true" />
+                    ENCRYPTED CHANNEL
+                  </span>
+                  <span className="log-status-divider" aria-hidden="true" />
+                  <svg
+                    className="log-signal"
+                    viewBox="0 0 118 24"
+                    preserveAspectRatio="none"
+                    focusable="false"
+                    aria-hidden="true"
+                  >
+                    <polyline points="0,15 12,15 20,9 28,19 38,4 48,15 60,15 68,10 76,17 86,6 96,15 118,15" />
+                  </svg>
+                </motion.div>
+              </motion.section>
 
-          <motion.section
-            className="reg-panel"
-            aria-labelledby="reg-panel-title"
-            initial={{ opacity: 0, y: 28, scale: 0.985 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            transition={{ type: 'spring', stiffness: 90, damping: 20, delay: 0.3 }}
-          >
-            <div className="reg-panel-brand">
-              <BrandMark className="font-display text-base leading-none tracking-[-0.02em] text-ink whitespace-nowrap" />
-            </div>
-            <p className="reg-panel-label">Create your account</p>
-            <h2 id="reg-panel-title" className="reg-panel-title">
-              Start with clarity.
-            </h2>
-            <p className="reg-panel-lede">Create your workspace.</p>
+              <motion.section
+                className="log-right"
+                aria-labelledby="reg-panel-title"
+                initial="hidden"
+                animate="shown"
+                variants={panelStagger}
+              >
+                <div className="log-form-wrap">
+                  <motion.p className="log-panel-eyebrow" variants={panelItem}>
+                    CREATE YOUR ACCOUNT
+                  </motion.p>
+                  <motion.h2
+                    id="reg-panel-title"
+                    className="log-panel-title"
+                    variants={panelItem}
+                  >
+                    Start with clarity.
+                  </motion.h2>
+                  <motion.p className="log-panel-desc" variants={panelItem}>
+                    Create your workspace.
+                  </motion.p>
 
-            <form className="reg-form" onSubmit={(event) => void onSubmit(event)} noValidate>
-              <div>
-                {formError ? (
-                  <div role="alert" className="reg-alert">
-                    {formError}
-                  </div>
-                ) : null}
+                  <motion.form
+                    className="log-form"
+                    onSubmit={(event) => void onSubmit(event)}
+                    noValidate
+                    variants={panelItem}
+                  >
+                    <div className="log-field">
+                      {formError ? (
+                        <div role="alert" className="log-alert">
+                          {formError}
+                        </div>
+                      ) : null}
 
-                <div className="reg-field">
-                  <label htmlFor={emailId} className="reg-field-label">
-                    Email
-                  </label>
-                  <div className="reg-input-wrap">
-                    <Mail size={16} aria-hidden="true" className="reg-input-icon" />
-                    <input
-                      id={emailId}
-                      type="email"
-                      name="email"
-                      autoComplete="email"
-                      required
-                      value={email}
-                      onChange={(event) => setEmail(event.target.value)}
-                      placeholder="you@example.com"
-                      className={cn('reg-input', fieldErrors['email'] && 'is-invalid')}
-                      aria-invalid={fieldErrors['email'] ? true : undefined}
-                      aria-describedby={fieldErrors['email'] ? emailErrorId : undefined}
-                    />
-                  </div>
-                  {fieldErrors['email'] ? (
-                    <p id={emailErrorId} className="reg-error">
-                      {fieldErrors['email']}
-                    </p>
-                  ) : null}
-                </div>
+                      <label htmlFor={emailId} className="log-field-label">
+                        Email address
+                      </label>
+                      <div className="log-input-wrap">
+                        <Mail size={15} aria-hidden="true" className="log-input-icon" />
+                        <input
+                          id={emailId}
+                          type="email"
+                          name="email"
+                          autoComplete="email"
+                          required
+                          value={email}
+                          onChange={(event) => setEmail(event.target.value)}
+                          placeholder="you@example.com"
+                          className={cn('log-input', fieldErrors['email'] && 'is-invalid')}
+                          aria-invalid={fieldErrors['email'] ? true : undefined}
+                          aria-describedby={fieldErrors['email'] ? emailErrorId : undefined}
+                        />
+                      </div>
+                      {fieldErrors['email'] ? (
+                        <p id={emailErrorId} className="log-error" role="alert">
+                          {fieldErrors['email']}
+                        </p>
+                      ) : null}
+                    </div>
 
-                <div className="reg-field">
-                  <label htmlFor={passwordId} className="reg-field-label">
-                    Password
-                  </label>
-                  <div className="reg-input-wrap">
-                    <Lock size={16} aria-hidden="true" className="reg-input-icon" />
-                    <input
-                      id={passwordId}
-                      type={showPassword ? 'text' : 'password'}
-                      name="password"
-                      autoComplete="new-password"
-                      required
-                      value={password}
-                      onChange={(event) => setPassword(event.target.value)}
-                      placeholder="Minimum 8 characters"
-                      className={cn('reg-input', fieldErrors['password'] && 'is-invalid')}
-                      aria-invalid={fieldErrors['password'] ? true : undefined}
-                      aria-describedby={
-                        fieldErrors['password']
-                          ? `${passwordHintId} ${passwordErrorId}`
-                          : passwordHintId
-                      }
-                    />
+                    <div className="log-field">
+                      <label htmlFor={passwordId} className="log-field-label">
+                        Password
+                      </label>
+                      <div className="log-input-wrap">
+                        <Lock size={15} aria-hidden="true" className="log-input-icon" />
+                        <input
+                          id={passwordId}
+                          type={showPassword ? 'text' : 'password'}
+                          name="password"
+                          autoComplete="new-password"
+                          required
+                          value={password}
+                          onChange={(event) => setPassword(event.target.value)}
+                          placeholder="Minimum 8 characters"
+                          className={cn('log-input', fieldErrors['password'] && 'is-invalid')}
+                          aria-invalid={fieldErrors['password'] ? true : undefined}
+                          aria-describedby={
+                            fieldErrors['password']
+                              ? `${passwordRulesId} ${passwordErrorId}`
+                              : passwordRulesId
+                          }
+                        />
+                        <button
+                          type="button"
+                          className="log-toggle"
+                          aria-label={showPassword ? 'Hide password' : 'Show password'}
+                          aria-pressed={showPassword}
+                          aria-controls={passwordId}
+                          onClick={() => setShowPassword((visible) => !visible)}
+                        >
+                          {showPassword ? (
+                            <EyeOff size={15} aria-hidden="true" />
+                          ) : (
+                            <Eye size={15} aria-hidden="true" />
+                          )}
+                        </button>
+                      </div>
+                      <div id={passwordRulesId} className="reg-rules">
+                        <p className={cn('reg-rule', hasMinLength && 'is-met')}>
+                          <span className="reg-rule-mark" aria-hidden="true">
+                            {hasMinLength ? <Check size={11} /> : null}
+                          </span>
+                          At least {MIN_PASSWORD_LENGTH} characters
+                        </p>
+                        <p className={cn('reg-rule', hasValidBytes && 'is-met')}>
+                          <span className="reg-rule-mark" aria-hidden="true">
+                            {hasValidBytes ? <Check size={11} /> : null}
+                          </span>
+                          At most {MAX_PASSWORD_UTF8_BYTES} UTF-8 bytes
+                        </p>
+                      </div>
+                      {fieldErrors['password'] ? (
+                        <p id={passwordErrorId} className="log-error" role="alert">
+                          {fieldErrors['password']}
+                        </p>
+                      ) : null}
+                    </div>
+
                     <button
-                      type="button"
-                      className="reg-toggle"
-                      aria-label={showPassword ? 'Hide password' : 'Show password'}
-                      aria-pressed={showPassword}
-                      aria-controls={passwordId}
-                      onClick={() => setShowPassword((visible) => !visible)}
+                      type="submit"
+                      className="log-submit ix-btn ix-lift ix-sweep"
+                      disabled={isSubmitting}
+                      aria-busy={isSubmitting || undefined}
                     >
-                      {showPassword ? (
-                        <EyeOff size={16} aria-hidden="true" />
-                      ) : (
-                        <Eye size={16} aria-hidden="true" />
+                      {isSubmitting ? <span className="ix-spinner" aria-hidden="true" /> : null}
+                      <span>{isSubmitting ? 'Creating account...' : 'Register'}</span>
+                      {isSubmitting ? null : (
+                        <ArrowRight size={16} aria-hidden="true" className="log-submit-arrow ix-arrow" />
                       )}
                     </button>
-                  </div>
-                  <p id={passwordHintId} className="reg-hint">
-                    At least {MIN_PASSWORD_LENGTH} characters.
-                  </p>
-                  {fieldErrors['password'] ? (
-                    <p id={passwordErrorId} className="reg-error">
-                      {fieldErrors['password']}
+
+                    <p className="log-account">
+                      Already have an account?{' '}
+                      <Link to={ROUTES.login} className="ix-link">
+                        Sign in
+                      </Link>
                     </p>
-                  ) : null}
+                  </motion.form>
+
+                  <p className="log-session-footer reg-session-footer">
+                    <ShieldCheck size={13} aria-hidden="true" />
+                    Your password is hashed, never stored in plain text
+                  </p>
                 </div>
-
-                <div className="reg-submit-row">
-                  <button
-                    type="submit"
-                    className="reg-submit"
-                    disabled={isSubmitting}
-                    aria-busy={isSubmitting || undefined}
-                  >
-                    <span>{isSubmitting ? 'Creating account…' : 'Register'}</span>
-                    {isSubmitting ? null : (
-                      <ArrowRight size={18} aria-hidden="true" className="reg-submit-arrow" />
-                    )}
-                  </button>
-                </div>
-
-                <div className="reg-divider" role="separator" aria-orientation="horizontal" aria-hidden="true" />
-
-                <p className="reg-signin">
-                  Already have an account?{' '}
-                  <Link to={ROUTES.login}>Sign in</Link>
-                </p>
-              </div>
-            </form>
-          </motion.section>
+              </motion.section>
+            </div>
+          </div>
         </main>
       </div>
     </MotionConfig>
