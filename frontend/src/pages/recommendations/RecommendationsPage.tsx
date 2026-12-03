@@ -1,7 +1,9 @@
 import { Link } from 'react-router-dom'
-import { useMemo } from 'react'
+import { Fragment, useMemo } from 'react'
 import {
   BarChart3,
+  FileText,
+  Lightbulb,
   RefreshCw,
   Share2,
   ShieldCheck,
@@ -127,6 +129,12 @@ export function recommendationWhyLine(
 const ICON_CHIP_CLASSES =
   'inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#0e1717] text-accent sm:h-[60px] sm:w-[60px] sm:rounded-[14px]'
 
+const WORKFLOW_STEPS = [
+  { title: 'Policy change', state: 'Detected', icon: FileText },
+  { title: 'Impact assessment', state: 'Evaluated', icon: BarChart3 },
+  { title: 'Recommendation', state: 'Suggested', icon: Lightbulb },
+] as const
+
 function recommendationIcon(actionKind: string): LucideIcon {
   switch (actionKind) {
     case 'EXERCISE_DELETION':
@@ -154,10 +162,12 @@ export function RecommendationsPage() {
               <p className="type-body mt-5 max-w-prose text-ink-secondary">
                 When a tracked policy changes in a way your sensitivity profile
                 scores as worth attention, the engine derives one deterministic
-                suggestion. This is the complete list of open suggestions.
+                suggestion. SoubhNiyam explains and points the way — it never
+                applies a change for you. A suggestion stays until a newer check
+                replaces it. This is the complete list of open suggestions.
               </p>
             </div>
-            <ChainIntro />
+            <RecommendationWorkflow />
           </div>
         </header>
 
@@ -167,37 +177,46 @@ export function RecommendationsPage() {
   )
 }
 
-function ChainIntro() {
+function RecommendationWorkflow() {
   return (
-    <div className="rounded-[14px] border border-line bg-surface p-5 lg:max-w-[540px] lg:justify-self-end">
-      <div className="flex items-center gap-5">
-        <span
-          aria-hidden="true"
-          className="inline-flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-accent/20 text-accent sm:h-16 sm:w-16"
-        >
-          <BarChart3 className="h-6 w-6 sm:h-7 sm:w-7" strokeWidth={2} />
-        </span>
-        <div className="min-w-0">
-          <h2 className="font-body text-[17px] font-semibold leading-6 text-ink">
-            From policy change to suggestion
-          </h2>
-          <p className="mt-0.5 font-body text-sm leading-6 text-ink-secondary">
-            A deterministic chain, never an automated action.
-          </p>
-        </div>
+    <div className="lg:max-w-[540px] lg:justify-self-end">
+      <p className="type-label text-ink-ghost">
+        How a recommendation is generated
+      </p>
+      <div className="mt-4 flex flex-col sm:flex-row sm:items-center">
+        {WORKFLOW_STEPS.map((step, index) => {
+          const Icon = step.icon
+          return (
+            <Fragment key={step.title}>
+              <div className="flex min-w-0 items-center gap-3">
+                <span
+                  aria-hidden="true"
+                  className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-line bg-surface text-accent"
+                >
+                  <Icon size={16} strokeWidth={1.8} />
+                </span>
+                <div className="min-w-0">
+                  <p className="font-body text-sm font-semibold leading-5 text-ink">
+                    {step.title}
+                  </p>
+                  <p className="font-body text-xs leading-5 text-ink-ghost">
+                    {step.state}
+                  </p>
+                </div>
+              </div>
+              {index < WORKFLOW_STEPS.length - 1 ? (
+                <span
+                  aria-hidden="true"
+                  className="ml-[17px] h-2 w-px shrink-0 bg-line sm:ml-1 sm:h-px sm:w-4 lg:w-6"
+                />
+              ) : null}
+            </Fragment>
+          )
+        })}
       </div>
-      <div className="mt-4 border-t border-line pt-4">
-        <p className="font-body text-sm leading-6 text-ink-secondary">
-          How an item gets here: the engine checks a policy —{' '}
-          <span className="text-ink-muted">change detected</span>, your
-          sensitivity profile turns the change into an{' '}
-          <span className="text-ink-muted">impact assessment</span>, and every
-          assessment worth acting on produces a{' '}
-          <span className="text-ink-muted">recommended action</span>.
-          SoubhNiyam explains and points the way; it never acts on your behalf.
-          A suggestion stays until a newer check produces a newer assessment.
-        </p>
-      </div>
+      <p className="mt-3 font-body text-xs leading-5 text-ink-ghost">
+        Deterministic process · Never automatically applied
+      </p>
     </div>
   )
 }
