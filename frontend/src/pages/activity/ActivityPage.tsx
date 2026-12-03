@@ -23,8 +23,6 @@ import {
   SkeletonRows,
 } from '../../components/ui/AsyncState'
 import { Button } from '../../components/ui/Button'
-import { HelperNote } from '../../components/ui/HelperNote'
-import { PageHeader, Section } from '../../components/ui/Layout'
 import { useAsyncData } from '../../hooks/useAsyncData'
 import { useConceptCatalog } from '../../hooks/useConceptCatalog'
 import {
@@ -36,6 +34,9 @@ import {
 import { cn } from '../../lib/cn'
 import type { AuditEvent } from '../../api/types'
 import './activity.css'
+
+/** Rows rendered before the reader chooses to expand the feed. */
+const INITIAL_VISIBLE_COUNT = 5
 
 /**
  * Detail line for one audit row: the friendly resource label plus, for
@@ -78,17 +79,18 @@ export function auditEventDetail(
 }
 
 /**
- * Icon and colour tone for one audit row's card. Sessions and account
- * milestones ride the electric-green accent, security warnings get the
- * restrained alert hue, and everything else stays neutral so green keeps
- * meaning "you were here" rather than decorating the whole feed.
+ * Icon and glyph tone for one audit row. Sessions and account milestones
+ * ride the electric-green accent, security warnings get the restrained alert
+ * hue, and everything else stays neutral so green keeps meaning "you were
+ * here" rather than decorating the whole feed. The chip itself is the same
+ * dark inset square as Privacy's concept cards; only the glyph is tinted.
  */
 type ActivityTone = 'accent' | 'neutral' | 'alert'
 
 const TONE_CLASSES: Record<ActivityTone, string> = {
-  accent: 'border-accent/30 bg-accent/10 text-accent',
-  neutral: 'border-line bg-base text-ink-secondary',
-  alert: 'border-negative/30 bg-negative/10 text-negative',
+  accent: 'text-accent',
+  neutral: 'text-ink-secondary',
+  alert: 'text-negative',
 }
 
 function auditEventVisual(eventType: string): {
@@ -134,7 +136,9 @@ function auditEventVisual(eventType: string): {
  * Pagination: the backend returns a bare array with no total count, so a
  * short page (`length < AUDIT_FEED_PAGE_SIZE`) is the end-of-feed signal.
  * Page 0 loads with the initial request; "Load more" appends each following
- * page in backend order without touching already-loaded events.
+ * page in backend order without touching already-loaded events. Only the five
+ * newest loaded rows render until "See more" is pressed; that toggle is
+ * presentation state only — it never re-fetches or reorders the feed.
  */
 export function ActivityPage() {
   const events = useAsyncData<AuditEvent[]>(
@@ -153,11 +157,17 @@ export function ActivityPage() {
   const [lastFetchedCount, setLastFetchedCount] = useState<number | null>(null)
   const [isLoadingMore, setIsLoadingMore] = useState(false)
   const [loadMoreError, setLoadMoreError] = useState<string | null>(null)
+  /** Client-side expansion of loaded rows; never triggers a request. */
+  const [isExpanded, setIsExpanded] = useState(false)
   /** Guards against a stale page response landing after a refresh. */
   const sessionRef = useRef(0)
 
   const firstPage = events.data ?? []
   const allEvents = [...firstPage, ...extraEvents]
+  const visibleEvents = isExpanded
+    ? allEvents
+    : allEvents.slice(0, INITIAL_VISIBLE_COUNT)
+  const canExpand = allEvents.length > INITIAL_VISIBLE_COUNT
   const hasMore =
     events.status === 'success' &&
     (lastFetchedCount === null
@@ -171,6 +181,7 @@ export function ActivityPage() {
     setLastFetchedCount(null)
     setLoadMoreError(null)
     setIsLoadingMore(false)
+    setIsExpanded(false)
     events.reload()
   }, [events.reload])
 
@@ -204,40 +215,58 @@ export function ActivityPage() {
   return (
     <div className="activity-page">
       <PageContainer>
-        <PageHeader
-          label="Activity"
-          title="Account activity"
-          description="A read-only record of what happened on your account — registrations, sign-ins, and profile changes — newest first. Detected policy changes live under Changes & impact; this feed is the account ledger itself."
-        />
+        {/* Inline header and section markup, matching the Privacy Profile
+            layout exactly so typography and rhythm cannot drift between the
+            two pages without touching the shared components other routes use. */}
+        <header className="border-b border-line pb-10 lg:pb-8">
+          <p className="type-label font-medium text-accent">Activity</p>
+          <h1 className="type-section mt-5 text-ink">Account activity</h1>
+          <p className="type-body mt-5 max-w-prose text-ink-secondary">
+            A read-only record of what happened on your account — registrations,
+            sign-ins, and profile changes — newest first. Detected policy changes
+            live under Changes &amp; impact; this feed is the account ledger itself.
+          </p>
+        </header>
 
-        <Section
-          title="Audit feed"
-          description="Every row below was written once and cannot be altered afterwards; the feed is chained so tampering would be detectable."
-          actions={
-            <button
-              type="button"
-              onClick={handleRefresh}
-              disabled={events.status === 'loading'}
-              aria-busy={events.status === 'loading' || undefined}
-              className={cn(
-                'inline-flex min-h-11 items-center justify-center gap-2.5 rounded-xl border px-6 py-3',
-                'font-body text-control leading-6 tracking-[0.01em]',
-                'border-accent/40 bg-surface text-accent',
-                'transition-colors duration-150 ease-standard',
-                'hover:border-accent/70 hover:bg-accent/10',
-                'disabled:cursor-not-allowed disabled:opacity-50',
-              )}
-            >
-              <RefreshCw
-                size={16}
-                strokeWidth={1.8}
-                aria-hidden="true"
-                className={events.status === 'loading' ? 'animate-spin' : undefined}
-              />
-              Refresh
-            </button>
-          }
-        >
+        <section className="py-10 lg:py-7">
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+            <div>
+              <h2 className="type-subheading font-semibold text-ink">
+                Audit feed
+              </h2>
+              <p className="type-body mt-2 max-w-prose text-ink-secondary">
+                Every row below was written once and cannot be altered afterwards;
+                the feed is chained so tampering would be detectable.
+              </p>
+            </div>
+            <div className="flex flex-wrap gap-3">
+              <button
+                type="button"
+                onClick={handleRefresh}
+                disabled={events.status === 'loading'}
+                aria-busy={events.status === 'loading' || undefined}
+                className={cn(
+                  'ix-btn ix-secondary ix-lift inline-flex min-h-11 items-center justify-center gap-2.5 rounded-[10px] border px-6 py-3.5',
+                  'font-body text-control leading-6 tracking-[0.01em]',
+                  'border-accent/40 bg-transparent text-accent',
+                  'transition-colors duration-150 ease-standard',
+                  'hover:border-accent/70 hover:bg-accent/10',
+                  'disabled:cursor-not-allowed disabled:opacity-50',
+                )}
+              >
+                <RefreshCw
+                  size={16}
+                  strokeWidth={1.8}
+                  aria-hidden="true"
+                  className={
+                    events.status === 'loading' ? 'animate-spin' : undefined
+                  }
+                />
+                Refresh
+              </button>
+            </div>
+          </div>
+          <div className="mt-6">
           {events.isInitialLoading ? <SkeletonRows rows={5} /> : null}
 
           {events.status === 'error' && events.errorMessage ? (
@@ -256,36 +285,42 @@ export function ActivityPage() {
 
           {allEvents.length > 0 ? (
             <>
-              <ol className="flex flex-col gap-3">
-                {allEvents.map((event) => {
+              <ol id="activity-feed" className="flex flex-col gap-4">
+                {visibleEvents.map((event, index) => {
                   const { icon: Icon, tone } = auditEventVisual(event.eventType)
                   const detail = auditEventDetail(event, conceptCatalog.labels)
                   return (
                     <li
                       key={event.id}
                       className={cn(
-                        'flex flex-col gap-3 rounded-2xl border border-line bg-surface p-4',
+                        'flex flex-col gap-4 rounded-[14px] border border-line bg-surface px-5 py-4',
                         'transition-colors duration-150 ease-standard',
                         'hover:border-line-strong hover:bg-raised',
-                        'sm:flex-row sm:items-center sm:gap-4 sm:p-5',
+                        'sm:flex-row sm:items-center sm:gap-7 sm:px-7 sm:py-3.5',
+                        index >= INITIAL_VISIBLE_COUNT &&
+                          isExpanded &&
+                          'activity-row-reveal',
                       )}
                     >
-                      <div className="flex min-w-0 flex-1 items-start gap-3.5 sm:items-center sm:gap-4">
+                      <div className="flex min-w-0 flex-1 items-start gap-4 sm:items-center sm:gap-7">
                         <span
                           aria-hidden="true"
                           className={cn(
-                            'inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border',
+                            'inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#0e1717] sm:h-[60px] sm:w-[60px] sm:rounded-[14px]',
                             TONE_CLASSES[tone],
                           )}
                         >
-                          <Icon size={16} strokeWidth={1.8} />
+                          <Icon
+                            className="h-6 w-6 sm:h-[26px] sm:w-[26px]"
+                            strokeWidth={1.8}
+                          />
                         </span>
                         <div className="min-w-0">
-                          <p className="font-body text-base leading-6 text-ink">
+                          <p className="font-body text-[17px] font-semibold leading-6 text-ink">
                             {auditEventLabel(event.eventType)}
                           </p>
                           {detail ? (
-                            <p className="mt-1 font-body text-sm leading-6 text-ink-muted">
+                            <p className="mt-0.5 font-body text-sm leading-6 text-ink-secondary">
                               {detail}
                             </p>
                           ) : null}
@@ -293,7 +328,7 @@ export function ActivityPage() {
                       </div>
                       <time
                         dateTime={event.occurredAt}
-                        className="shrink-0 pl-[3.375rem] font-body text-sm leading-6 tabular-nums text-ink-ghost sm:pl-0 sm:text-right"
+                        className="shrink-0 pl-16 font-body text-sm leading-6 tabular-nums text-ink-secondary sm:pl-0 sm:text-right"
                       >
                         {formatDateTime(event.occurredAt)}
                       </time>
@@ -305,7 +340,7 @@ export function ActivityPage() {
               {loadMoreError ? (
                 <div
                   role="alert"
-                  className="mt-6 rounded-xl border border-negative/40 bg-surface px-5 py-6"
+                  className="mt-6 rounded-[14px] border border-negative/40 bg-surface px-5 py-6"
                 >
                   <p className="type-subheading text-negative">
                     Could not load more activity
@@ -317,21 +352,42 @@ export function ActivityPage() {
                     variant="secondary"
                     onClick={() => void loadMore()}
                     disabled={isLoadingMore}
-                    className="mt-6 rounded-xl"
+                    className="mt-6 rounded-[10px]"
                   >
                     Try again
                   </Button>
                 </div>
               ) : null}
 
-              {hasMore && !loadMoreError ? (
+              {canExpand ? (
+                <div className="mt-6 flex justify-center">
+                  <button
+                    type="button"
+                    onClick={() => setIsExpanded((expanded) => !expanded)}
+                    aria-expanded={isExpanded}
+                    aria-controls="activity-feed"
+                    className={cn(
+                      'ix-btn ix-secondary ix-lift inline-flex min-h-11 items-center justify-center rounded-[10px] border px-6 py-3.5',
+                      'font-body text-control leading-6 tracking-[0.01em]',
+                      'border-[#29333f] bg-transparent text-ink',
+                      'transition-colors duration-150 ease-standard',
+                      'hover:border-[#41505f] hover:bg-hover',
+                      'disabled:cursor-not-allowed disabled:opacity-50',
+                    )}
+                  >
+                    {isExpanded ? 'Show less' : 'See more'}
+                  </button>
+                </div>
+              ) : null}
+
+              {hasMore && !loadMoreError && isExpanded ? (
                 <div className="mt-6 flex justify-center">
                   <Button
                     variant="secondary"
                     onClick={() => void loadMore()}
                     isLoading={isLoadingMore}
                     disabled={isLoadingMore}
-                    className="rounded-xl"
+                    className="rounded-[10px]"
                   >
                     {isLoadingMore ? 'Loading more…' : 'Load more'}
                   </Button>
@@ -339,15 +395,16 @@ export function ActivityPage() {
               ) : null}
 
               {hasMore && !loadMoreError ? null : (
-                <HelperNote className="mt-6">
+                <p className="mt-6 font-body text-sm text-ink-ghost">
                   That is the end of the recorded feed. Only meaningful account
                   events are written here — reading pages like this one is never
                   recorded.
-                </HelperNote>
+                </p>
               )}
             </>
           ) : null}
-        </Section>
+          </div>
+        </section>
       </PageContainer>
     </div>
   )
