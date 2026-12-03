@@ -1,8 +1,10 @@
 import { Link } from 'react-router-dom'
 import { Fragment, useMemo } from 'react'
 import {
+  ArrowRight,
   BarChart3,
   FileText,
+  Info,
   Lightbulb,
   RefreshCw,
   Share2,
@@ -14,11 +16,7 @@ import {
 import { listRecommendations } from '../../api/recommendations'
 import { listImpactAssessments } from '../../api/impact'
 import { PageContainer } from '../../components/layout/PageContainer'
-import {
-  EmptyState,
-  ErrorState,
-  SkeletonRows,
-} from '../../components/ui/AsyncState'
+import { ErrorState, SkeletonRows } from '../../components/ui/AsyncState'
 import { StatusChip } from '../../components/ui/StatusChip'
 import { ConceptTag } from '../../components/ui/ConceptTag'
 import {
@@ -152,24 +150,25 @@ export function RecommendationsPage() {
   return (
     <div className="recommendations-page">
       <PageContainer>
-        <header className="border-b border-line pb-10 lg:pb-8">
-          <div className="grid items-start gap-10 lg:grid-cols-2 lg:gap-12">
-            <div>
-              <p className="type-label font-medium text-accent">
-                Recommended actions
-              </p>
-              <h1 className="type-section mt-5 text-ink">What you can do next</h1>
-              <p className="type-body mt-5 max-w-prose text-ink-secondary">
-                When a tracked policy changes in a way your sensitivity profile
-                scores as worth attention, the engine derives one deterministic
-                suggestion. SoubhNiyam explains and points the way — it never
-                applies a change for you. A suggestion stays until a newer check
-                replaces it. This is the complete list of open suggestions.
-              </p>
-            </div>
-            <RecommendationWorkflow />
+        <header className="pb-8 lg:pb-10">
+          <div className="max-w-[620px]">
+            <p className="type-label font-medium text-accent">
+              Recommended actions
+            </p>
+            <h1 className="type-section mt-5 text-ink">What you can do next</h1>
+            <p className="type-body mt-5 text-ink-secondary">
+              When a tracked policy changes in a way your sensitivity profile
+              scores as worth attention, the engine derives one deterministic
+              suggestion. SoubhNiyam explains and points the way — it never
+              applies a change for you. A suggestion stays until a newer check
+              replaces it. This is the complete list of open suggestions.
+            </p>
           </div>
         </header>
+
+        <div className="border-b border-line pb-8 lg:pb-10">
+          <RecommendationWorkflow />
+        </div>
 
         <RecommendationList />
       </PageContainer>
@@ -179,21 +178,33 @@ export function RecommendationsPage() {
 
 function RecommendationWorkflow() {
   return (
-    <div className="lg:max-w-[540px] lg:justify-self-end">
-      <p className="type-label text-ink-ghost">
+    <section
+      aria-labelledby="recommendation-workflow-title"
+      className="rounded-[14px] border border-line bg-surface px-5 py-5 sm:px-7 sm:py-6"
+    >
+      <p
+        id="recommendation-workflow-title"
+        className="type-label text-ink-ghost"
+      >
         How a recommendation is generated
       </p>
-      <div className="mt-4 flex flex-col sm:flex-row sm:items-center">
+      <div className="mt-5 flex flex-col sm:flex-row sm:items-center">
         {WORKFLOW_STEPS.map((step, index) => {
           const Icon = step.icon
           return (
             <Fragment key={step.title}>
-              <div className="flex min-w-0 items-center gap-3">
+              {index > 0 ? (
                 <span
                   aria-hidden="true"
-                  className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-line bg-surface text-accent"
+                  className="ml-[23px] h-6 w-px shrink-0 bg-line sm:hidden"
+                />
+              ) : null}
+              <div className="flex min-w-0 flex-1 items-center gap-3 sm:gap-4">
+                <span
+                  aria-hidden="true"
+                  className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#0e1717] text-accent"
                 >
-                  <Icon size={16} strokeWidth={1.8} />
+                  <Icon size={20} strokeWidth={1.8} />
                 </span>
                 <div className="min-w-0">
                   <p className="font-body text-sm font-semibold leading-5 text-ink">
@@ -207,17 +218,32 @@ function RecommendationWorkflow() {
               {index < WORKFLOW_STEPS.length - 1 ? (
                 <span
                   aria-hidden="true"
-                  className="ml-[17px] h-2 w-px shrink-0 bg-line sm:ml-1 sm:h-px sm:w-4 lg:w-6"
-                />
+                  className="hidden flex-1 items-center gap-2 px-3 sm:flex"
+                >
+                  <span className="h-px w-full bg-line" />
+                  <ArrowRight
+                    size={16}
+                    strokeWidth={1.8}
+                    className="shrink-0 text-ink-ghost"
+                  />
+                </span>
               ) : null}
             </Fragment>
           )
         })}
       </div>
-      <p className="mt-3 font-body text-xs leading-5 text-ink-ghost">
-        Deterministic process · Never automatically applied
-      </p>
-    </div>
+      <div className="mt-5 flex items-start gap-2.5 border-t border-line pt-4 sm:mt-6">
+        <Info
+          size={16}
+          strokeWidth={1.8}
+          aria-hidden="true"
+          className="mt-0.5 shrink-0 text-accent"
+        />
+        <p className="font-body text-xs leading-5 text-ink-ghost">
+          Deterministic process · Never automatically applied
+        </p>
+      </div>
+    </section>
   )
 }
 
@@ -251,19 +277,17 @@ export function RecommendationList() {
   const actionable = state.data?.filter(isActionableRecommendation) ?? []
 
   return (
-    <section className="py-10 lg:py-7">
+    <section className="py-10 lg:py-8">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div>
           <h2 className="type-subheading font-semibold text-ink">
             Open suggestions
           </h2>
           <p className="type-body mt-2 max-w-prose text-ink-secondary">
-            {state.status === 'success' && actionable.length > 0
-              ? `${actionable.length} suggestion${actionable.length === 1 ? '' : 's'} across your tracked policies.`
-              : 'Generated from your impact assessments.'}
+            Generated from your impact assessments.
           </p>
         </div>
-        <div className="flex flex-wrap gap-3">
+        <div className="flex flex-wrap justify-end gap-3 sm:shrink-0">
           <button
             type="button"
             onClick={state.reload}
@@ -281,7 +305,7 @@ export function RecommendationList() {
           </button>
         </div>
       </div>
-      <div className="mt-6">
+      <div className="mt-8">
         {state.isInitialLoading || assessments.isInitialLoading ? (
           <SkeletonRows rows={3} />
         ) : null}
@@ -291,10 +315,25 @@ export function RecommendationList() {
         ) : null}
 
         {state.isEmpty ? (
-          <EmptyState
-            title="No suggestion needs action right now"
-            description="Assessments that end in “no action required” never appear here. When a change affects you enough to recommend something, it shows up in this list."
-          />
+          <div
+            role="status"
+            className="flex flex-col items-center rounded-[14px] border border-line bg-surface px-6 py-12 text-center sm:py-16"
+          >
+            <span
+              aria-hidden="true"
+              className="inline-flex h-14 w-14 items-center justify-center rounded-2xl bg-[#0e1717] text-accent sm:h-16 sm:w-16"
+            >
+              <Lightbulb className="h-7 w-7" strokeWidth={1.8} />
+            </span>
+            <h3 className="type-subheading mt-5 font-semibold text-ink">
+              No suggestion needs action right now
+            </h3>
+            <p className="type-body mt-3 max-w-xl text-ink-secondary">
+              Assessments that end in “no action required” never appear here.
+              When a change affects you enough to recommend something, it shows
+              up in this list.
+            </p>
+          </div>
         ) : null}
 
         {actionable.length > 0 ? (
