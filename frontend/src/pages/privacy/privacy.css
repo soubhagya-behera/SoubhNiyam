@@ -55,10 +55,25 @@
   }
 }
 
-/** Unfilled steps in the 0-5 indicator: charcoal with the faintest green cast.
- * Scoped to this page so the readout stays legible without adding glow, and
- * so no other page's scale is affected.
+/**
+ * Sensitivity meter: the original bar-chart treatment, restored. Five bars
+ * share a bottom baseline and gain height from left to right, so the value
+ * reads as a cellular signal meter rather than five equal capsules. Filled
+ * steps use the page's electric green with a restrained glow; unfilled steps
+ * stay a muted dark green-grey. Transitions cover colour and glow only, so
+ * value changes are smooth without animating layout.
  */
+.privacy-page .sensitivity-step {
+  transition:
+    background-color 200ms ease,
+    box-shadow 200ms ease;
+}
+
+.privacy-page .sensitivity-step-active {
+  background-color: var(--color-accent);
+  box-shadow: 0 0 6px color-mix(in oklab, var(--color-accent) 35%, transparent);
+}
+
 .privacy-page .sensitivity-step-empty {
   background-color: #1c2b25;
 }
