@@ -15,6 +15,7 @@ export const ROUTES = {
   policyDetail: '/app/policies/:policyId',
   assessments: '/app/assessments',
   assessmentDetail: '/app/assessments/:assessmentId',
+  recommendations: '/app/recommendations',
   recommendationDetail: '/app/recommendations/:recommendationId',
   privacy: '/app/privacy',
   activity: '/app/activity',
