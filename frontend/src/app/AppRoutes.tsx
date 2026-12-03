@@ -12,6 +12,7 @@ import { NotFoundPage } from '../pages/NotFoundPage'
 import { PoliciesPage } from '../pages/policies/PoliciesPage'
 import { PolicyDetailPage } from '../pages/policies/PolicyDetailPage'
 import { PrivacyPage } from '../pages/privacy/PrivacyPage'
+import { RecommendationsPage } from '../pages/recommendations/RecommendationsPage'
 import { RecommendationDetailPage } from '../pages/recommendations/RecommendationDetailPage'
 import { ROUTES } from './routes'
 
@@ -49,6 +50,7 @@ export function AppRoutes() {
           path="assessments/:assessmentId"
           element={<AssessmentDetailPage />}
         />
+        <Route path="recommendations" element={<RecommendationsPage />} />
         <Route
           path="recommendations/:recommendationId"
           element={<RecommendationDetailPage />}
