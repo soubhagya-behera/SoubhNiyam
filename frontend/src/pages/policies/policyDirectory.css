@@ -1,0 +1,251 @@
+/**
+ * Policy directory — aligned table and a readable stacked presentation.
+ *
+ * Header labels and cells share one table; on narrow screens the same facts
+ * become labelled rows instead of a shrunken desktop table. Status and
+ * monitoring wording comes from the shared policy monitoring derivation.
+ */
+.pol-directory {
+  padding-top: 1.75rem;
+}
+
+.pol-section-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem 1.5rem;
+  padding-bottom: 0.875rem;
+}
+
+.pol-section-head h2 {
+  color: var(--color-ink);
+}
+
+.pol-section-count {
+  color: var(--color-ink-ghost);
+  font-family: var(--font-body);
+  font-size: 0.8125rem;
+}
+
+.pol-inline-empty {
+  margin-top: 1.25rem;
+  color: var(--color-ink-muted);
+  font-size: 0.9375rem;
+  line-height: 1.6;
+}
+
+.pol-table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.pol-table th {
+  padding: 0.875rem 1.5rem 0.875rem 0;
+  border-bottom: 1px solid var(--color-line-strong);
+  color: var(--color-ink-ghost);
+  font-family: var(--font-body);
+  font-size: 0.75rem;
+  font-weight: 400;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.pol-table th:nth-child(1) {
+  width: 34%;
+}
+
+.pol-table th:nth-child(2) {
+  width: 14%;
+}
+
+.pol-table th:nth-child(3) {
+  width: 34%;
+}
+
+.pol-table th:nth-child(4) {
+  width: 18%;
+  padding-right: 0;
+}
+
+.pol-table td {
+  min-width: 0;
+  padding: 1.125rem 1.5rem 1.125rem 0;
+  border-bottom: 1px solid var(--color-line);
+  vertical-align: top;
+}
+
+.pol-table td:last-child {
+  padding-right: 0;
+}
+
+.pol-table tbody tr {
+  transition: background-color 150ms var(--ease-standard);
+}
+
+.pol-table tbody tr:hover {
+  background-color: color-mix(in oklab, var(--color-raised) 65%, transparent);
+}
+
+.pol-table-name {
+  display: block;
+  color: var(--color-ink);
+  font-family: var(--font-body);
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+  text-decoration: none;
+  transition: color 150ms var(--ease-standard);
+}
+
+.pol-table-name:hover {
+  color: var(--color-accent-soft);
+}
+
+.pol-table-url {
+  display: block;
+  margin-top: 0.25rem;
+  color: var(--color-ink-ghost);
+  font-family: var(--font-body);
+  font-size: 0.8125rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pol-table-date {
+  color: var(--color-ink-secondary);
+  font-size: 0.8125rem;
+  white-space: nowrap;
+}
+
+.policies-page .pol-monitor {
+  align-items: flex-start;
+}
+
+.policies-page .pol-monitor .pol-chip {
+  border-radius: 8px;
+}
+
+.pol-monitor-line {
+  display: block;
+  margin-top: 0.5rem;
+  max-width: 34rem;
+  color: var(--color-ink-muted);
+  font-family: var(--font-body);
+  font-size: 0.8125rem;
+  line-height: 1.6;
+}
+
+.pol-monitor-placeholder {
+  background-color: var(--color-raised);
+}
+
+/* ---- Stacked directory rows --------------------------------------------- */
+.pol-mobile-list {
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--color-line);
+  list-style: none;
+}
+
+.pol-mobile-row {
+  padding: 1.25rem 0;
+  border-bottom: 1px solid var(--color-line);
+}
+
+.pol-mobile-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.pol-mobile-name {
+  min-width: 0;
+}
+
+.pol-mobile-facts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem 1rem;
+  margin-top: 1rem;
+  padding-top: 0.875rem;
+  border-top: 1px solid var(--color-line);
+}
+
+.pol-mobile-fact > span:first-child {
+  display: block;
+  margin-bottom: 0.25rem;
+  color: var(--color-ink-ghost);
+  font-family: var(--font-body);
+  font-size: 0.6875rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.pol-mobile-fact {
+  min-width: 0;
+  color: var(--color-ink-secondary);
+  font-size: 0.8125rem;
+  overflow-wrap: anywhere;
+}
+
+/* ---- Empty state and guidance note -------------------------------------- */
+.pol-empty {
+  display: flex;
+  align-items: flex-start;
+  gap: 1.25rem;
+  padding: 2.75rem 0;
+  border-top: 1px solid var(--color-line);
+  border-bottom: 1px solid var(--color-line);
+}
+
+.pol-empty-icon {
+  display: inline-flex;
+  width: 2.75rem;
+  height: 2.75rem;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--color-line-strong);
+  border-radius: 10px;
+  background-color: color-mix(in oklab, var(--color-accent) 8%, transparent);
+  color: var(--color-accent);
+}
+
+.pol-empty h2 {
+  color: var(--color-ink);
+}
+
+.pol-empty p {
+  max-width: 38rem;
+  margin-top: 0.5rem;
+  color: var(--color-ink-secondary);
+  font-size: 0.9375rem;
+  line-height: 1.6;
+}
+
+.pol-empty .pol-btn {
+  margin-top: 1.25rem;
+}
+
+.pol-foot-note {
+  padding-top: 1.5rem;
+}
+
+.policies-page .pol-note {
+  max-width: 52rem;
+  color: var(--color-ink-muted);
+  font-size: 0.875rem;
+  line-height: 1.6;
+}
+
+@media (max-width: 419.98px) {
+  .pol-mobile-facts {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

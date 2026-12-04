@@ -1,0 +1,323 @@
+/**
+ * Policy detail — a report layout for one tracked document.
+ *
+ * Uses the Policies palette (Privacy's exact tokens) but its own structure:
+ * a state band, record rows, a version timeline and a version comparison.
+ * Sections are separated by hairlines, not repeated rounded cards.
+ */
+.pol-crumbs {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  padding-bottom: 1.25rem;
+  border-bottom: 1px solid var(--color-line);
+  color: var(--color-ink-ghost);
+  font-size: 0.8125rem;
+}
+
+.pol-crumb-link {
+  color: var(--color-ink-secondary);
+  text-decoration: none;
+}
+
+.pol-crumb-link:hover {
+  color: var(--color-accent-soft);
+}
+
+.pol-detail-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 2rem 3rem;
+  padding: 2.25rem 0 2rem;
+  border-bottom: 1px solid var(--color-line);
+}
+
+.pol-detail-copy {
+  min-width: 0;
+  max-width: 56rem;
+}
+
+.pol-detail-source {
+  margin-top: 1rem;
+  color: var(--color-accent-soft);
+  font-family: var(--font-body);
+  font-size: 1rem;
+  overflow-wrap: anywhere;
+}
+
+.pol-detail-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.75rem;
+}
+
+.pol-action-error {
+  margin-top: 1.5rem;
+  padding: 0.875rem 1.125rem;
+  border: 1px solid color-mix(in oklab, var(--color-negative) 40%, transparent);
+  border-radius: 10px;
+  background-color: color-mix(in oklab, var(--color-negative) 6%, transparent);
+  color: var(--color-negative);
+  font-size: 0.9375rem;
+}
+
+.pol-action-error [role='alert'] {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+/* ---- Current state band -------------------------------------------------- */
+.pol-current {
+  display: grid;
+  grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
+  gap: 3rem;
+  padding: 2.5rem 0;
+  border-bottom: 1px solid var(--color-line);
+}
+
+.pol-facts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin: 1.25rem 0 0;
+}
+
+.pol-fact {
+  min-width: 0;
+  padding: 0.875rem 1.25rem 0.875rem 0;
+  border-bottom: 1px solid var(--color-line);
+}
+
+.pol-fact:nth-child(even) {
+  padding-left: 1.25rem;
+  border-left: 1px solid var(--color-line);
+}
+
+.pol-fact-label {
+  color: var(--color-ink-ghost);
+  font-family: var(--font-body);
+  font-size: 0.75rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.pol-fact-value {
+  margin-top: 0.5rem;
+  color: var(--color-ink);
+  font-size: 1rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.pol-fact-foot {
+  display: block;
+  margin-top: 0.25rem;
+  color: var(--color-ink-ghost);
+  font-size: 0.8125rem;
+}
+
+.pol-monitor-panel {
+  align-self: start;
+  padding: 0 0 0 1.5rem;
+  border-left: 1px solid var(--color-line);
+}
+
+.pol-panel-label {
+  color: var(--color-ink-ghost);
+}
+
+.pol-monitor-panel .pol-monitor {
+  margin-top: 1rem;
+}
+
+/* ---- Report sections and record rows ------------------------------------ */
+.pol-report-section {
+  padding: 2.25rem 0;
+  border-bottom: 1px solid var(--color-line);
+}
+
+.pol-report-section .pol-section-head {
+  padding-bottom: 0;
+}
+
+.pol-inline-empty {
+  margin-top: 1.25rem;
+  color: var(--color-ink-muted);
+  font-size: 0.9375rem;
+  line-height: 1.6;
+}
+
+.pol-latest-check {
+  margin-top: 1.25rem;
+  padding: 1rem 0;
+  border-top: 1px solid var(--color-line);
+  border-bottom: 1px solid var(--color-line);
+}
+
+.pol-record-list {
+  margin: 1.25rem 0 0;
+  padding: 0;
+  border-top: 1px solid var(--color-line);
+  list-style: none;
+}
+
+.pol-record {
+  min-width: 0;
+  padding: 1rem 0;
+  border-bottom: 1px solid var(--color-line);
+}
+
+.pol-record-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.5rem 1rem;
+}
+
+.pol-record-title {
+  color: var(--color-ink);
+  font-family: var(--font-body);
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+.pol-record-meta {
+  color: var(--color-ink-ghost);
+  font-family: var(--font-body);
+  font-size: 0.8125rem;
+}
+
+.pol-record-foot {
+  margin-top: 0.375rem;
+  color: var(--color-ink-muted);
+  font-size: 0.8125rem;
+  line-height: 1.6;
+}
+
+.pol-record-error {
+  margin-top: 0.375rem;
+  color: var(--color-negative);
+  font-size: 0.8125rem;
+  line-height: 1.6;
+}
+
+.pol-version {
+  display: grid;
+  grid-template-columns: 2.25rem minmax(0, 1fr);
+  align-items: start;
+  gap: 0 1rem;
+}
+
+.pol-version-number {
+  color: var(--color-accent);
+  font-family: var(--font-display);
+  font-size: 1.125rem;
+  font-weight: 300;
+}
+
+.pol-version-hash {
+  grid-column: 2;
+  margin-top: 0.375rem;
+  color: var(--color-ink-ghost);
+  font-size: 0.75rem;
+  overflow-wrap: anywhere;
+}
+
+.pol-change-line {
+  margin-top: 0.5rem;
+  color: var(--color-ink-secondary);
+  font-size: 0.875rem;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.pol-change-label {
+  color: var(--color-ink-ghost);
+  font-size: 0.75rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.pol-change-added {
+  color: var(--color-ink);
+}
+
+/* ---- Version comparison -------------------------------------------------- */
+.pol-diff-controls {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 10rem)) auto;
+  align-items: end;
+  gap: 1rem;
+  margin-top: 1.25rem;
+}
+
+.pol-control-label {
+  display: block;
+  margin-bottom: 0.5rem;
+  color: var(--color-ink-muted);
+  font-family: var(--font-body);
+  font-size: 0.75rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.pol-diff-result {
+  margin-top: 1.75rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--color-line-strong);
+}
+
+.pol-diff-title {
+  color: var(--color-ink);
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  font-weight: 300;
+}
+
+@media (max-width: 1023.98px) {
+  .pol-current {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2rem;
+  }
+
+  .pol-monitor-panel {
+    padding-left: 0;
+    border-left: 0;
+    border-top: 1px solid var(--color-line);
+    padding-top: 1.25rem;
+  }
+}
+
+@media (max-width: 767.98px) {
+  .pol-detail-head {
+    align-items: start;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.5rem;
+  }
+
+  .pol-detail-actions {
+    justify-content: flex-start;
+  }
+}
+
+@media (max-width: 639.98px) {
+  .pol-facts {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .pol-fact:nth-child(even) {
+    padding-left: 0;
+    border-left: 0;
+  }
+
+  .pol-diff-controls {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .pol-diff-controls .pol-btn {
+    justify-self: start;
+  }
+}
