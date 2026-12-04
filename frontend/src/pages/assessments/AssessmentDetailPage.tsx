@@ -1,6 +1,13 @@
-import { Link, useParams } from 'react-router-dom'
+import type { ReactNode } from 'react'
+import { useParams } from 'react-router-dom'
+import { isApiError, toErrorMessage } from '../../api/errors'
 import { getImpactAssessment } from '../../api/impact'
-import type { ImpactAssessmentDetail } from '../../api/types'
+import { getVersionDiff, listPolicies } from '../../api/policies'
+import type {
+  ImpactAssessmentDetail,
+  Policy,
+  PolicyVersionDiff,
+} from '../../api/types'
 import { policyDetailPath, ROUTES } from '../../app/routes'
 import { PageContainer } from '../../components/layout/PageContainer'
 import {
@@ -8,23 +15,27 @@ import {
   ErrorState,
   SkeletonRows,
 } from '../../components/ui/AsyncState'
-import { Button } from '../../components/ui/Button'
-import { PageHeader, Section } from '../../components/ui/Layout'
+import { LinkButton } from '../../components/ui/Button'
+import { HelperNote } from '../../components/ui/HelperNote'
 import { StatusChip } from '../../components/ui/StatusChip'
 import { useAsyncData } from '../../hooks/useAsyncData'
-import { isApiError, toErrorMessage } from '../../api/errors'
+import { useConceptCatalog } from '../../hooks/useConceptCatalog'
 import {
   bandColor,
+  bandDescription,
   bandLabel,
   changeTypeLabel,
   formatDateTime,
 } from '../../lib/format'
+import { assessmentWhyParagraph } from './assessmentNarrative'
+import {
+  ASSESSMENT_POLICY_PAGE_SIZE,
+  assessmentPolicyName,
+  toAssessmentPolicyDirectory,
+} from './assessmentPolicy'
+import './assessments.css'
+import './assessmentDetail.css'
 
-/**
- * User-facing message for a failed assessment load. Unknown or
- * foreign ids answer `404` without revealing whether the row exists;
- * every other failure surfaces the backend's own message verbatim.
- */
 export function toAssessmentError(error: unknown): string {
   if (isApiError(error) && error.status === 404) {
     return 'This assessment no longer exists.'
@@ -32,12 +43,40 @@ export function toAssessmentError(error: unknown): string {
   return toErrorMessage(error)
 }
 
+export function toVersionDiffError(): string {
+  return 'The before/after text for this transition is not available right now.'
+}
+
+function scorePosition(score: number): string {
+  return `${Math.min(100, Math.max(0, score))}%`
+}
+
+function MetaFact({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className="asm-meta-fact">
+      <dt className="type-label">{label}</dt>
+      <dd>{children}</dd>
+    </div>
+  )
+}
+
+function MeterRow({ label, value }: { label: string; value: number }) {
+  return (
+    <div className="asm-meter-row">
+      <span className="asm-meter-label">{label}</span>
+      <span className="asm-meter-track" aria-hidden="true">
+        <span className="asm-meter-fill" style={{ width: scorePosition(value) }} />
+      </span>
+      <strong className="asm-meter-value tabular-nums">{value}</strong>
+    </div>
+  )
+}
+
 /**
- * One persisted impact assessment with its ordered score breakdown,
- * from `GET /api/v1/me/impact-assessments/{assessmentId}`.
- *
- * Every value below is a persisted fact rendered verbatim — nothing
- * is recomputed here. Breakdown rows keep the backend's order.
+ * A single assessment rendered as an evaluation report: identity, the
+ * persisted score, the narrative explaining it, the exact before/after text,
+ * and the recorded concept lines. Every figure comes from the detail payload;
+ * nothing is recomputed except presentation widths and labels.
  */
 export function AssessmentDetailPage() {
   const { assessmentId } = useParams<{ assessmentId: string }>()
@@ -45,8 +84,6 @@ export function AssessmentDetailPage() {
   const detail = useAsyncData<ImpactAssessmentDetail>(
     (signal) =>
       getImpactAssessment(assessmentId ?? '', signal).catch((error: unknown) => {
-        // Map here so the shared error state carries the user-facing
-        // message; aborts still propagate untouched for cancellation.
         if (error instanceof DOMException && error.name === 'AbortError') {
           throw error
         }
@@ -56,134 +93,300 @@ export function AssessmentDetailPage() {
     { enabled: Boolean(assessmentId) },
   )
 
+  const policies = useAsyncData<Policy[]>(
+    (signal) =>
+      listPolicies({ page: 0, size: ASSESSMENT_POLICY_PAGE_SIZE }, signal),
+    () => false,
+    { enabled: Boolean(assessmentId) },
+  )
+  const catalog = useConceptCatalog(Boolean(assessmentId))
+  const data = detail.data
+  const directory = toAssessmentPolicyDirectory(policies.data)
+  const policy = data
+    ? assessmentPolicyName(directory, data.policyId, policies.isInitialLoading)
+    : null
+  const title = policy?.known
+    ? policy.name
+    : data
+      ? `${bandLabel(data.aggregateBand)} · ${data.aggregateScore}`
+      : 'Impact assessment'
+
+  const diff = useAsyncData<PolicyVersionDiff>(
+    (signal) =>
+      getVersionDiff(
+        data?.policyId ?? '',
+        data?.previousVersionNumber ?? 0,
+        data?.versionNumber ?? 0,
+        signal,
+      ),
+    () => false,
+    { enabled: Boolean(data) },
+  )
+
+  const diffData = diff.data
+  const why = data ? assessmentWhyParagraph(data, catalog.labelFor) : null
+  const top = data?.breakdowns[0] ?? null
+  const topLabel = top
+    ? catalog.labelFor(top.conceptCode, top.conceptCode) ?? top.conceptCode
+    : null
+
   if (!assessmentId) {
     return (
-      <PageContainer>
-        <EmptyState
-          title="Assessment not found"
-          description="That assessment reference is missing from the URL."
-          action={
-            <Link to={ROUTES.assessments} className="inline-flex">
-              <Button variant="secondary">Back to assessments</Button>
-            </Link>
-          }
-        />
-      </PageContainer>
+      <div className="assessments-page">
+        <PageContainer>
+          <EmptyState
+            title="Assessment not found"
+            description="That assessment reference is missing from the URL."
+            action={
+              <LinkButton to={ROUTES.assessments} variant="secondary" className="asm-btn asm-btn-quiet">
+                Back to assessments
+              </LinkButton>
+            }
+          />
+        </PageContainer>
+      </div>
     )
   }
 
-  const data = detail.data
-
   return (
-    <PageContainer>
-      <PageHeader
-        label="Assessment"
-        title={
-          data
-            ? `${bandLabel(data.aggregateBand)} · ${data.aggregateScore}`
-            : 'Impact assessment'
-        }
-        {...(data
-          ? {
-              description: `v${data.previousVersionNumber} → v${data.versionNumber}`,
-            }
-          : {})}
-        actions={
-          <>
+    <div className="assessments-page">
+      <PageContainer>
+        <nav className="asm-crumbs" aria-label="Breadcrumb">
+          <LinkButton to={ROUTES.assessments} variant="ghost" className="asm-crumb-link">
+            Assessments
+          </LinkButton>
+          <span aria-hidden="true">/</span>
+          <span className="asm-crumb-current">{title}</span>
+        </nav>
+
+        <header className="asm-report-head">
+          <div className="asm-report-copy">
+            <p className="type-label asm-eyebrow">Impact assessment</p>
+            <h1 className="type-section asm-report-title">{title}</h1>
             {data ? (
-              <Link to={policyDetailPath(data.policyId)}>
-                <Button variant="secondary">View policy</Button>
-              </Link>
+              <>
+                <p className="asm-report-meta">
+                  {bandLabel(data.aggregateBand)} impact · v
+                  {data.previousVersionNumber} → v{data.versionNumber}
+                </p>
+                <p className="type-body asm-lede">
+                  Scored against the privacy profile recorded at assessment
+                  time.
+                </p>
+              </>
             ) : null}
-            <Link to={ROUTES.assessments}>
-              <Button variant="secondary">Back to assessments</Button>
-            </Link>
-          </>
-        }
-      />
+          </div>
+          {data ? (
+            <LinkButton
+              to={policyDetailPath(data.policyId)}
+              variant="secondary"
+              className="asm-btn asm-btn-quiet"
+            >
+              View policy
+            </LinkButton>
+          ) : null}
+        </header>
 
-      {detail.isInitialLoading ? <SkeletonRows rows={3} /> : null}
+        {detail.isInitialLoading ? <SkeletonRows rows={3} /> : null}
 
-      {detail.status === 'error' && detail.errorMessage ? (
-        <ErrorState message={detail.errorMessage} onRetry={detail.reload} />
-      ) : null}
+        {detail.status === 'error' && detail.errorMessage ? (
+          <ErrorState message={detail.errorMessage} onRetry={detail.reload} />
+        ) : null}
 
-      {data ? (
-        <>
-          <Section title="Assessment">
-            <dl className="grid grid-cols-1 gap-x-8 gap-y-8 lg:gap-y-6 sm:grid-cols-3">
-              <div>
-                <dt className="type-label text-ink-faint">Band</dt>
-                <dd className="mt-3">
+        {data ? (
+          <>
+            <section className="asm-score-panel" aria-label="Assessment result">
+              <div className="asm-score-lead">
+                <p className="type-label asm-eyebrow">Overall impact score</p>
+                <p className="asm-score-hero tabular-nums">
+                  {data.aggregateScore}
+                  <span>/ 100</span>
+                </p>
+                <div className="asm-score-track" aria-hidden="true">
+                  <span
+                    className="asm-score-marker"
+                    style={{ left: scorePosition(data.aggregateScore) }}
+                  />
+                </div>
+                <p className="asm-score-verdict">
                   <StatusChip
                     label={bandLabel(data.aggregateBand)}
                     tone={data.aggregateBand === 'NONE' ? 'neutral' : 'accent'}
-                    className={bandColor(data.aggregateBand)}
+                    className={`asm-chip ${bandColor(data.aggregateBand)}`}
                   />
-                </dd>
+                  <span>{bandDescription(data.aggregateBand)}</span>
+                </p>
               </div>
-              <div>
-                <dt className="type-label text-ink-faint">Assessed</dt>
-                <dd className="mt-3 font-body text-base text-ink">
+              <dl className="asm-meta-list">
+                <MetaFact label="Transition">
+                  <span className="tabular-nums">
+                    v{data.previousVersionNumber} → v{data.versionNumber}
+                  </span>
+                </MetaFact>
+                <MetaFact label="Assessed">
                   <time dateTime={data.createdAt}>
                     {formatDateTime(data.createdAt)}
                   </time>
-                </dd>
-              </div>
-              <div>
-                <dt className="type-label text-ink-faint">Rules</dt>
-                <dd className="mt-3 font-body text-base text-ink">
-                  v{data.personalizationRulesVersion}
-                </dd>
-              </div>
-            </dl>
-          </Section>
+                </MetaFact>
+                <MetaFact label="Rules version">
+                  <span className="tabular-nums">
+                    v{data.personalizationRulesVersion}
+                  </span>
+                </MetaFact>
+                <MetaFact label="Recorded lines">
+                  <span className="tabular-nums">{data.breakdowns.length}</span>
+                </MetaFact>
+              </dl>
+            </section>
 
-          <Section
-            title="Score breakdown"
-            description="Why this score, line by line, in backend order."
-          >
-            {data.breakdowns.length > 0 ? (
-              <ul className="divide-y divide-line border-y border-line">
-                {data.breakdowns.map((row, index) => (
-                  <li key={row.changeImpactId} className="py-5">
-                    <div className="flex flex-wrap items-center gap-x-8 gap-y-3">
-                      <span className="font-body text-base text-ink">
-                        {row.conceptCode} · {changeTypeLabel(row.changeType)}
-                      </span>
-                      <span className="font-body text-sm text-ink-ghost">
-                        Personalized {row.personalizedNormalized} (
-                        {bandLabel(row.personalizedBand)})
-                      </span>
-                      <StatusChip
-                        label={bandLabel(row.personalizedBand)}
-                        tone={
-                          row.personalizedBand === 'NONE' ? 'neutral' : 'accent'
-                        }
-                        className={bandColor(row.personalizedBand)}
-                      />
-                    </div>
-                    <p className="mt-3 font-body text-sm text-ink-ghost">
-                      System {row.systemNormalized} (
-                      {bandLabel(row.systemBand)}) · Sensitivity{' '}
-                      {row.effectiveSensitivity}/5
-                    </p>
-                    <p className="mt-1 font-body text-xs text-ink-faint">
-                      Line {index + 1} · rules v
-                      {row.personalizationRulesVersion}
-                    </p>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <EmptyState
-                title="No breakdown rows recorded"
-                description="This assessment carries no per-concept score lines."
-              />
-            )}
-          </Section>
-        </>
-      ) : null}
-    </PageContainer>
+            <section className="asm-report-section">
+              <div className="asm-section-head">
+                <p className="type-label asm-eyebrow">Why this score</p>
+                <h2 className="type-subheading">How the number was produced</h2>
+              </div>
+              {why ? (
+                <p className="asm-narrative">{why}</p>
+              ) : (
+                <p className="asm-section-note">
+                  No concept lines were recorded, so there is no breakdown to
+                  explain.
+                </p>
+              )}
+              {top ? (
+                <div className="asm-evidence">
+                  <div className="asm-evidence-title">
+                    <span className="type-label">Highest-scoring factor</span>
+                    <strong>{topLabel}</strong>
+                    <span>{changeTypeLabel(top.changeType)}</span>
+                  </div>
+                  <div className="asm-evidence-meters">
+                    <MeterRow label="System reading" value={top.systemNormalized} />
+                    <MeterRow
+                      label="With your profile"
+                      value={top.personalizedNormalized}
+                    />
+                  </div>
+                  <p className="asm-evidence-meta">
+                    Sensitivity {top.effectiveSensitivity}/5 ·{' '}
+                    {bandLabel(top.systemBand)} → {bandLabel(top.personalizedBand)}
+                  </p>
+                </div>
+              ) : null}
+            </section>
+
+            <section className="asm-report-section">
+              <div className="asm-section-head">
+                <p className="type-label asm-eyebrow">Change context</p>
+                <h2 className="type-subheading">What changed</h2>
+              </div>
+              <p className="asm-section-note">
+                Before and after — the exact change rows recorded for v
+                {data.previousVersionNumber} → v{data.versionNumber}.
+              </p>
+
+              {diff.isInitialLoading ? <SkeletonRows rows={2} /> : null}
+              {diff.status === 'error' ? (
+                <ErrorState message={toVersionDiffError()} />
+              ) : null}
+              {diffData?.changes.length === 0 ? (
+                <p className="asm-section-note">
+                  No text changes were recorded for this transition.
+                </p>
+              ) : null}
+              {diffData && diffData.changes.length > 0 ? (
+                <div className="asm-diff-list">
+                  {diffData.changes.map((change) => (
+                    <article className="asm-diff-item" key={change.id}>
+                      <div className="asm-diff-top">
+                        <span className="asm-change-type">
+                          {changeTypeLabel(change.changeType)}
+                        </span>
+                        <span className="type-label">
+                          Change v{diffData.fromVersion} → v{diffData.toVersion}
+                        </span>
+                      </div>
+                      <div className="asm-compare">
+                        <div className="asm-compare-cell asm-before">
+                          <p className="type-label">Before · v{diffData.fromVersion}</p>
+                          <p className="asm-diff-text">
+                            {change.oldText ?? 'No previous text (added)'}
+                          </p>
+                        </div>
+                        <div className="asm-compare-cell asm-after">
+                          <p className="type-label">After · v{diffData.toVersion}</p>
+                          <p className="asm-diff-text">
+                            {change.newText ?? 'No current text (removed)'}
+                          </p>
+                        </div>
+                      </div>
+                    </article>
+                  ))}
+                </div>
+              ) : null}
+            </section>
+
+            <section className="asm-report-section">
+              <div className="asm-section-head">
+                <p className="type-label asm-eyebrow">Score breakdown</p>
+                <h2 className="type-subheading">Line by line</h2>
+              </div>
+              <p className="asm-section-note">
+                Persisted concept lines in the order the engine recorded them.
+              </p>
+              {data.breakdowns.length > 0 ? (
+                <ul className="asm-breakdown">
+                  {data.breakdowns.map((row, index) => {
+                    const label =
+                      catalog.labelFor(row.conceptCode, row.conceptCode) ??
+                      row.conceptCode
+                    return (
+                      <li className="asm-break-row" key={row.changeImpactId}>
+                        <div className="asm-break-head">
+                          <strong>{label}</strong>
+                          <span>{changeTypeLabel(row.changeType)}</span>
+                        </div>
+                        <div className="asm-break-figures">
+                          <MeterRow
+                            label={`System (${bandLabel(row.systemBand)})`}
+                            value={row.systemNormalized}
+                          />
+                          <MeterRow
+                            label={`With profile (${bandLabel(row.personalizedBand)})`}
+                            value={row.personalizedNormalized}
+                          />
+                        </div>
+                        <p className="asm-break-meta">
+                          Sensitivity {row.effectiveSensitivity}/5 · line{' '}
+                          {index + 1} · rules v{row.personalizationRulesVersion}
+                        </p>
+                      </li>
+                    )
+                  })}
+                </ul>
+              ) : (
+                <EmptyState
+                  title="No breakdown rows recorded"
+                  description="This assessment carries no per-concept score lines."
+                />
+              )}
+            </section>
+
+            <footer className="asm-report-foot">
+              <HelperNote>
+                Scores are persisted at assessment time. Updating your privacy
+                profile only affects future assessments.
+              </HelperNote>
+              <LinkButton
+                to={ROUTES.assessments}
+                variant="ghost"
+                className="asm-btn asm-btn-ghost"
+              >
+                All assessments
+              </LinkButton>
+            </footer>
+          </>
+        ) : null}
+      </PageContainer>
+    </div>
   )
 }
