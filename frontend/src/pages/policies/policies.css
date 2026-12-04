@@ -1,0 +1,470 @@
+/**
+ * Policies workspace — scoped visual language.
+ *
+ * These are the exact values used by the redesigned Privacy Profile:
+ * near-black ground, midnight surfaces and hairlines, cool grey text and the
+ * electric-green accent, with Roobert display and PPNeueMontreal body. They
+ * are declared here so this feature builds against main without importing any
+ * unmerged page styles. The layout remains a policy-management directory,
+ * not Privacy's concept-card arrangement.
+ */
+.policies-page {
+  --color-base: #050505;
+  --color-surface: #080d12;
+  --color-raised: #0b1118;
+  --color-panel: #0b132b;
+  --color-hover: #101a2b;
+  --color-input: #080d12;
+  --color-line: #1b2b42;
+  --color-line-strong: #2a3d5f;
+  --color-ink: #f4fff8;
+  --color-ink-secondary: #d0d8d4;
+  --color-ink-muted: #91a39a;
+  --color-ink-faint: #8b97a3;
+  --color-ink-ghost: #83909b;
+  --color-accent: #39ff88;
+  --color-accent-soft: #a7f3c5;
+  --color-accent-mid: #6ef7b1;
+  --color-positive: #37cd8f;
+  --color-info: #33acff;
+  --color-info-soft: #8ad6ff;
+  --color-negative: #ff5f7e;
+
+  background-color: var(--color-base);
+  color: var(--color-ink);
+  font-family: var(--font-body);
+  min-height: calc(100vh - 4rem);
+  min-height: calc(100dvh - 4rem);
+}
+
+@media (min-width: 768px) and (max-width: 1023.98px) {
+  .policies-page {
+    min-height: calc(100vh - 5rem);
+    min-height: calc(100dvh - 5rem);
+  }
+}
+
+.policies-page :focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 3px;
+}
+
+.policies-page ::selection {
+  background-color: var(--color-accent);
+  color: var(--color-base);
+}
+
+.policies-page .text-negative {
+  color: var(--color-negative);
+}
+
+.policies-page [class*='border-negative/40'] {
+  border-color: color-mix(in oklab, var(--color-negative) 40%, transparent);
+}
+
+.policies-page div[role='alert'] {
+  border-color: color-mix(in oklab, var(--color-negative) 40%, transparent);
+}
+
+.policies-page div[role='alert'] > p.type-subheading {
+  color: var(--color-negative);
+}
+
+/* ---- Buttons: Privacy's filled and outlined treatments ------------------ */
+.policies-page .pol-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.625rem;
+  min-height: 2.75rem;
+  padding: 0.875rem 1.5rem;
+  border-radius: 10px;
+  font-family: var(--font-body);
+  font-size: 1rem;
+  font-weight: 400;
+  line-height: 1.5rem;
+  letter-spacing: 0.01em;
+  transition:
+    transform 150ms var(--ease-standard),
+    background-color 150ms var(--ease-standard),
+    border-color 150ms var(--ease-standard),
+    color 150ms var(--ease-standard);
+}
+
+.policies-page .pol-btn:hover:not(:disabled) {
+  transform: translateY(-2px);
+}
+
+.policies-page .pol-btn:active:not(:disabled) {
+  transform: translateY(0) scale(0.985);
+}
+
+.policies-page .pol-btn:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 3px;
+}
+
+.policies-page .pol-btn:disabled {
+  transform: none;
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.policies-page .pol-primary {
+  border: 1px solid var(--color-accent);
+  background-color: var(--color-accent);
+  color: var(--color-base);
+}
+
+.policies-page .pol-primary:hover:not(:disabled) {
+  border-color: var(--color-accent-mid);
+  background-color: var(--color-accent-mid);
+}
+
+.policies-page .pol-primary:active:not(:disabled) {
+  border-color: var(--color-positive);
+  background-color: var(--color-positive);
+}
+
+.policies-page .pol-outline {
+  border: 1px solid color-mix(in oklab, var(--color-accent) 40%, transparent);
+  background-color: transparent;
+  color: var(--color-accent);
+}
+
+.policies-page .pol-outline:hover:not(:disabled) {
+  border-color: color-mix(in oklab, var(--color-accent) 70%, transparent);
+  background-color: color-mix(in oklab, var(--color-accent) 10%, transparent);
+}
+
+.policies-page .pol-ghost {
+  border: 1px solid transparent;
+  background-color: transparent;
+  color: var(--color-ink-secondary);
+}
+
+.policies-page .pol-ghost:hover:not(:disabled) {
+  border-color: var(--color-line);
+  background-color: var(--color-hover);
+  color: var(--color-ink);
+}
+
+.policies-page .pol-danger {
+  border: 1px solid color-mix(in oklab, var(--color-negative) 40%, transparent);
+  background-color: transparent;
+  color: var(--color-negative);
+}
+
+.policies-page .pol-danger:hover:not(:disabled) {
+  background-color: color-mix(in oklab, var(--color-negative) 10%, transparent);
+}
+
+.policies-page .pol-chip {
+  border-radius: 8px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .policies-page .pol-btn:hover:not(:disabled),
+  .policies-page .pol-btn:active:not(:disabled) {
+    transform: none;
+  }
+}
+
+/* ---- Page heading and derived overview ---------------------------------- */
+.pol-masthead {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 2rem 3rem;
+  padding-bottom: 2.25rem;
+  border-bottom: 1px solid var(--color-line);
+}
+
+.pol-masthead-copy {
+  min-width: 0;
+  max-width: 56rem;
+}
+
+.pol-eyebrow {
+  color: var(--color-accent);
+  font-weight: 500;
+}
+
+.pol-title,
+.pol-detail-title {
+  margin-top: 1.125rem;
+  color: var(--color-ink);
+}
+
+.pol-lede {
+  margin-top: 1.125rem;
+  max-width: 46rem;
+  color: var(--color-ink-secondary);
+}
+
+.pol-overview {
+  padding: 1.75rem 0 2rem;
+  border-bottom: 1px solid var(--color-line);
+}
+
+.pol-overview-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin-top: 1.25rem;
+}
+
+.pol-overview-item {
+  min-width: 0;
+  padding-inline: 1.5rem;
+  border-left: 1px solid var(--color-line);
+}
+
+.pol-overview-item:first-child {
+  padding-left: 0;
+  border-left: 0;
+}
+
+.pol-overview-item dt {
+  color: var(--color-ink-ghost);
+  font-family: var(--font-body);
+  font-size: 0.8125rem;
+}
+
+.pol-overview-item dd {
+  margin-top: 0.5rem;
+  color: var(--color-ink);
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  font-weight: 300;
+  line-height: 1.1;
+}
+
+.pol-overview-attention dd {
+  color: var(--color-accent);
+}
+
+/* ---- Compact directory controls ---------------------------------------- */
+.pol-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  padding-top: 1.75rem;
+}
+
+.pol-search {
+  position: relative;
+  display: flex;
+  min-width: 14rem;
+  flex: 1 1 16rem;
+  align-items: center;
+  color: var(--color-ink-ghost);
+}
+
+.pol-search svg {
+  position: absolute;
+  left: 0.875rem;
+  pointer-events: none;
+}
+
+.policies-page .pol-search-input {
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0.625rem 1rem 0.625rem 2.5rem;
+  border: 1px solid var(--color-line-strong);
+  border-radius: 10px;
+  background-color: var(--color-input);
+  color: var(--color-ink);
+  font-family: var(--font-body);
+  font-size: 0.9375rem;
+  transition: border-color 150ms var(--ease-standard);
+}
+
+.policies-page .pol-search-input::placeholder {
+  color: var(--color-ink-ghost);
+}
+
+.policies-page .pol-search-input:focus {
+  border-color: var(--color-accent);
+  outline: none;
+}
+
+.policies-page .pol-select {
+  min-height: 2.75rem;
+  max-width: 12rem;
+  padding: 0.5rem 2rem 0.5rem 0.875rem;
+  border: 1px solid var(--color-line-strong);
+  border-radius: 10px;
+  background-color: var(--color-input);
+  color: var(--color-ink-secondary);
+  font-family: var(--font-body);
+  font-size: 0.9375rem;
+  transition: border-color 150ms var(--ease-standard);
+}
+
+.policies-page .pol-select:focus {
+  border-color: var(--color-accent);
+  outline: none;
+}
+
+.pol-toolbar .pol-btn {
+  min-height: 2.75rem;
+  padding: 0.5rem 1.125rem;
+  font-size: 0.9375rem;
+}
+
+/* ---- Add policy form ---------------------------------------------------- */
+.pol-form-section {
+  padding: 2rem 0;
+  border-bottom: 1px solid var(--color-line);
+}
+
+.pol-form-note {
+  margin-top: 0.5rem;
+  color: var(--color-ink-secondary);
+}
+
+.pol-form-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.5rem;
+  margin-top: 1.75rem;
+}
+
+.policies-page .pol-input {
+  border-radius: 10px;
+  background-color: var(--color-input);
+  font-size: 0.9375rem;
+}
+
+.policies-page .pol-input:focus {
+  border-color: var(--color-accent);
+}
+
+.pol-form-status {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-top: 1.5rem;
+  color: var(--color-ink-secondary);
+  font-size: 0.9375rem;
+}
+
+.pol-spinner {
+  width: 1rem;
+  height: 1rem;
+  flex-shrink: 0;
+  border: 2px solid var(--color-line-strong);
+  border-top-color: var(--color-accent);
+  border-radius: 50%;
+  animation: pol-spin 700ms linear infinite;
+}
+
+@keyframes pol-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.pol-result,
+.pol-alert {
+  display: flex;
+  gap: 0.875rem;
+  margin-top: 1.5rem;
+  padding: 1.125rem 0;
+  border-top: 1px solid var(--color-line);
+  border-bottom: 1px solid var(--color-line);
+}
+
+.pol-alert {
+  border-top-color: color-mix(in oklab, var(--color-negative) 40%, transparent);
+  border-bottom-color: color-mix(in oklab, var(--color-negative) 40%, transparent);
+}
+
+.pol-result-icon,
+.pol-alert-icon {
+  display: inline-flex;
+  width: 2.5rem;
+  height: 2.5rem;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--color-line);
+  border-radius: 10px;
+  background-color: color-mix(in oklab, var(--color-accent) 8%, transparent);
+  color: var(--color-accent);
+}
+
+.pol-alert-icon {
+  border-color: color-mix(in oklab, var(--color-negative) 40%, transparent);
+  background-color: color-mix(in oklab, var(--color-negative) 8%, transparent);
+  color: var(--color-negative);
+}
+
+.pol-result-title {
+  color: var(--color-ink);
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.pol-alert-title {
+  color: var(--color-negative);
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.pol-result-detail {
+  margin-top: 0.375rem;
+  color: var(--color-ink-secondary);
+  font-size: 0.9375rem;
+  line-height: 1.6;
+}
+
+.pol-result-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 1rem;
+}
+
+.pol-form-actions {
+  margin-top: 1.5rem;
+}
+
+@media (min-width: 1024px) {
+  .pol-form-grid {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  }
+}
+
+@media (max-width: 767.98px) {
+  .pol-masthead {
+    align-items: start;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.5rem;
+  }
+
+  .pol-masthead > .pol-btn {
+    justify-self: start;
+  }
+
+  .pol-overview-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    row-gap: 1.25rem;
+  }
+
+  .pol-overview-item:nth-child(odd) {
+    padding-left: 0;
+    border-left: 0;
+  }
+
+  .pol-search {
+    flex-basis: 100%;
+  }
+}
+
+@media (max-width: 419.98px) {
+  .pol-overview-item {
+    padding-right: 0.75rem;
+  }
+}
