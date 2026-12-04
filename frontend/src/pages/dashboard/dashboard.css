@@ -1,0 +1,488 @@
+/**
+ * Overview / dashboard — scoped visual language.
+ *
+ * These are the exact values used by the redesigned Privacy Profile: near-black
+ * ground, midnight surfaces and hairlines, cool grey text and the electric
+ * green accent, with Roobert display and PPNeueMontreal body. They are declared
+ * here so this route builds against main without importing unmerged page styles.
+ *
+ * The layout is a compact monitoring command centre: a short header, a metric
+ * strip, attention-first rows and previews — not Privacy's card arrangement.
+ */
+.overview-page {
+  --color-base: #050505;
+  --color-surface: #080d12;
+  --color-raised: #0b1118;
+  --color-panel: #0b132b;
+  --color-hover: #101a2b;
+  --color-input: #080d12;
+  --color-line: #1b2b42;
+  --color-line-strong: #2a3d5f;
+  --color-ink: #f4fff8;
+  --color-ink-secondary: #d0d8d4;
+  --color-ink-muted: #91a39a;
+  --color-ink-faint: #8b97a3;
+  --color-ink-ghost: #83909b;
+  --color-accent: #39ff88;
+  --color-accent-soft: #a7f3c5;
+  --color-accent-mid: #6ef7b1;
+  --color-positive: #37cd8f;
+  --color-info: #33acff;
+  --color-info-soft: #8ad6ff;
+  --color-negative: #ff5f7e;
+
+  background-color: var(--color-base);
+  color: var(--color-ink);
+  font-family: var(--font-body);
+  min-height: calc(100vh - 4rem);
+  min-height: calc(100dvh - 4rem);
+}
+
+@media (min-width: 768px) and (max-width: 1023.98px) {
+  .overview-page {
+    min-height: calc(100vh - 5rem);
+    min-height: calc(100dvh - 5rem);
+  }
+}
+
+.overview-page :focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 3px;
+}
+
+.overview-page ::selection {
+  background-color: var(--color-accent);
+  color: var(--color-base);
+}
+
+.overview-page .text-negative {
+  color: var(--color-negative);
+}
+
+.overview-page [class*='border-negative/40'] {
+  border-color: color-mix(in oklab, var(--color-negative) 40%, transparent);
+}
+
+.overview-page div[role='alert'] {
+  border-color: color-mix(in oklab, var(--color-negative) 40%, transparent);
+}
+
+.overview-page div[role='alert'] > p.type-subheading {
+  color: var(--color-negative);
+}
+
+/* ---- Buttons: the same filled and outlined treatments as Privacy -------- */
+.overview-page .ov-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.625rem;
+  min-height: 2.75rem;
+  padding: 0.875rem 1.5rem;
+  border-radius: 10px;
+  font-family: var(--font-body);
+  font-size: 1rem;
+  font-weight: 400;
+  line-height: 1.5rem;
+  letter-spacing: 0.01em;
+  transition:
+    transform 150ms var(--ease-standard),
+    background-color 150ms var(--ease-standard),
+    border-color 150ms var(--ease-standard),
+    color 150ms var(--ease-standard);
+}
+
+.overview-page .ov-btn:hover:not(:disabled) {
+  transform: translateY(-2px);
+}
+
+.overview-page .ov-btn:active:not(:disabled) {
+  transform: translateY(0) scale(0.985);
+}
+
+.overview-page .ov-btn:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 3px;
+}
+
+.overview-page .ov-btn:disabled {
+  transform: none;
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.overview-page .ov-primary {
+  border: 1px solid var(--color-accent);
+  background-color: var(--color-accent);
+  color: var(--color-base);
+}
+
+.overview-page .ov-primary:hover:not(:disabled) {
+  border-color: var(--color-accent-mid);
+  background-color: var(--color-accent-mid);
+}
+
+.overview-page .ov-outline {
+  border: 1px solid color-mix(in oklab, var(--color-accent) 40%, transparent);
+  background-color: transparent;
+  color: var(--color-accent);
+}
+
+.overview-page .ov-outline:hover:not(:disabled) {
+  border-color: color-mix(in oklab, var(--color-accent) 70%, transparent);
+  background-color: color-mix(in oklab, var(--color-accent) 10%, transparent);
+}
+
+.overview-page .ov-ghost {
+  border: 1px solid transparent;
+  background-color: transparent;
+  color: var(--color-ink-secondary);
+}
+
+.overview-page .ov-ghost:hover:not(:disabled) {
+  border-color: var(--color-line);
+  background-color: var(--color-hover);
+  color: var(--color-ink);
+}
+
+.overview-page .ov-chip {
+  border-radius: 8px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .overview-page .ov-btn:hover:not(:disabled),
+  .overview-page .ov-btn:active:not(:disabled) {
+    transform: none;
+  }
+}
+
+/* ---- Compact welcome ---------------------------------------------------- */
+.ov-masthead {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 1.5rem 3rem;
+  padding-bottom: 1.75rem;
+  border-bottom: 1px solid var(--color-line);
+}
+
+.ov-eyebrow {
+  color: var(--color-accent);
+  font-weight: 500;
+}
+
+.ov-heading {
+  margin-top: 0.75rem;
+  color: var(--color-ink);
+  font-family: var(--font-display);
+  font-size: clamp(1.75rem, 4vw, 2.5rem);
+  font-weight: 300;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+}
+
+.ov-lede {
+  margin-top: 0.75rem;
+  max-width: 44rem;
+  color: var(--color-ink-secondary);
+  font-size: 1rem;
+  line-height: 1.6;
+}
+
+.ov-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+/* ---- Metric strip ------------------------------------------------------- */
+.ov-metrics {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin: 0;
+  padding: 1.5rem 0;
+  border-bottom: 1px solid var(--color-line);
+}
+
+.ov-metric {
+  min-width: 0;
+  padding-inline: 1.5rem;
+  border-left: 1px solid var(--color-line);
+}
+
+.ov-metric:first-child {
+  padding-left: 0;
+  border-left: 0;
+}
+
+.ov-metric dt {
+  color: var(--color-ink-ghost);
+  font-family: var(--font-body);
+  font-size: 0.75rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.ov-metric dd {
+  margin-top: 0.5rem;
+  color: var(--color-ink);
+  font-family: var(--font-display);
+  font-size: 2rem;
+  font-weight: 300;
+  line-height: 1;
+}
+
+.ov-metric-accent dd {
+  color: var(--color-accent);
+}
+
+/* ---- Sections, rows and previews ---------------------------------------- */
+.ov-section {
+  padding: 1.75rem 0;
+  border-bottom: 1px solid var(--color-line);
+}
+
+.ov-section-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem 1.5rem;
+  margin-bottom: 1rem;
+}
+
+.ov-section-head h2 {
+  color: var(--color-ink);
+}
+
+.ov-section-note {
+  color: var(--color-ink-ghost);
+  font-size: 0.8125rem;
+}
+
+.ov-link {
+  color: var(--color-accent);
+  font-size: 0.875rem;
+  text-decoration: none;
+}
+
+.ov-link:hover {
+  color: var(--color-accent-soft);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.ov-rows {
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--color-line);
+  list-style: none;
+}
+
+.ov-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  padding: 0.875rem 0;
+  border-bottom: 1px solid var(--color-line);
+}
+
+.ov-row-main {
+  min-width: 0;
+  flex: 1 1 18rem;
+}
+
+a.ov-row-main {
+  display: block;
+  text-decoration: none;
+}
+
+.ov-row-title {
+  color: var(--color-ink);
+  font-family: var(--font-body);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.ov-row-title:hover {
+  color: var(--color-accent-soft);
+}
+
+.ov-row-meta {
+  display: block;
+  margin-top: 0.25rem;
+  color: var(--color-ink-muted);
+  font-size: 0.8125rem;
+  line-height: 1.5;
+}
+
+.ov-row-side {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.ov-empty-note {
+  padding: 0.875rem 0;
+  border-top: 1px solid var(--color-line);
+  color: var(--color-ink-muted);
+  font-size: 0.9375rem;
+  line-height: 1.6;
+}
+
+.ov-activity-label {
+  margin-top: 1.75rem;
+}
+
+.ov-activity-label + .ov-two-col > div > .ov-section:first-child {
+  border-top: 1px solid var(--color-line);
+}
+
+.ov-two-col {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 3rem;
+}
+
+.ov-score {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+}
+
+.ov-score strong {
+  font-family: var(--font-display);
+  font-size: 3rem;
+  font-weight: 300;
+  line-height: 1;
+}
+
+.ov-score span {
+  color: var(--color-ink-faint);
+  font-size: 0.875rem;
+}
+
+.ov-severity {
+  margin: 1rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ov-severity > div {
+  display: grid;
+  grid-template-columns: 5.5rem minmax(0, 1fr) 2rem;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.375rem 0;
+  font-size: 0.8125rem;
+}
+
+.ov-severity-track {
+  height: 3px;
+  background-color: var(--color-line);
+}
+
+.ov-severity-fill {
+  display: block;
+  height: 100%;
+  background-color: var(--color-accent);
+}
+
+.ov-severity-value {
+  color: var(--color-ink-secondary);
+  text-align: right;
+}
+
+/* ---- Compact onboarding ------------------------------------------------- */
+.ov-onboard {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1.5rem;
+  margin: 0;
+  padding: 1.25rem 0 0;
+  border-top: 1px solid var(--color-line);
+  list-style: none;
+}
+
+.ov-onboard li {
+  min-width: 0;
+}
+
+.ov-step-num {
+  color: var(--color-accent);
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  font-weight: 300;
+}
+
+.ov-step-title {
+  display: block;
+  margin-top: 0.5rem;
+  color: var(--color-ink);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.ov-step-detail {
+  display: block;
+  margin-top: 0.375rem;
+  color: var(--color-ink-muted);
+  font-size: 0.8125rem;
+  line-height: 1.6;
+}
+
+.ov-onboard-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 1.5rem;
+}
+
+@media (max-width: 1023.98px) {
+  .ov-two-col {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.75rem;
+  }
+}
+
+@media (max-width: 767.98px) {
+  .ov-masthead {
+    align-items: start;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .ov-masthead > .ov-actions {
+    justify-content: flex-start;
+  }
+
+  .ov-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    row-gap: 1.25rem;
+  }
+
+  .ov-metric:nth-child(odd) {
+    padding-left: 0;
+    border-left: 0;
+  }
+
+  .ov-onboard {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1rem;
+  }
+}
+
+@media (max-width: 419.98px) {
+  .ov-metric {
+    padding-right: 0.75rem;
+  }
+
+  .ov-row-side {
+    width: 100%;
+    justify-content: space-between;
+  }
+}

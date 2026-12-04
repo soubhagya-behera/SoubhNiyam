@@ -1,44 +1,62 @@
 import { Link } from 'react-router-dom'
 import { useState } from 'react'
+import { BellRing, Lightbulb } from 'lucide-react'
 import { toErrorMessage } from '../../api/errors'
-import { listNotifications, markNotificationRead } from '../../api/notifications'
-import { listRecommendations } from '../../api/recommendations'
 import {
-  EmptyState,
-  ErrorState,
-  SkeletonRows,
-} from '../../components/ui/AsyncState'
+  listNotifications,
+  listUnreadNotifications,
+  markNotificationRead,
+} from '../../api/notifications'
+import { listRecommendations } from '../../api/recommendations'
+import { listImpactAssessments } from '../../api/impact'
+import { ErrorState, SkeletonRows } from '../../components/ui/AsyncState'
 import { Button } from '../../components/ui/Button'
-import { Section } from '../../components/ui/Layout'
 import { StatusChip } from '../../components/ui/StatusChip'
-import { policyDetailPath, recommendationDetailPath } from '../../app/routes'
+import { policyDetailPath, recommendationDetailPath, ROUTES } from '../../app/routes'
 import { useAsyncData } from '../../hooks/useAsyncData'
 import {
   actionKindLabel,
-  bandLabel,
   bandColor,
+  bandLabel,
   formatRelativeTime,
 } from '../../lib/format'
-import type { Notification, RecommendationSummary } from '../../api/types'
+import type {
+  ImpactAssessmentSummary,
+  Notification,
+  Policy,
+  RecommendationSummary,
+} from '../../api/types'
+import './dashboard.css'
+
+/** Backend page limit for the unread feed; a full page is a lower bound. */
+export const UNREAD_BADGE_PAGE_SIZE = 100
+const RECOMMENDATION_LOOKUP_PAGE_SIZE = 100
 
 /**
- * Dashboard panels backed by real endpoints.
- *
- * Each panel owns its own request so one slow or failing endpoint degrades
- * only that panel instead of blanking the whole overview.
- *
- * The `AbortSignal` from the hook is forwarded to each request so navigating
- * away cancels in-flight work rather than resolving into an unmounted tree.
+ * Two compact preview panels, each owning its own request so one slow or
+ * failing endpoint degrades only that panel. The shared directory lets both
+ * name the affected policy without printing a raw id.
  */
 
-/**
- * Secondary line under a recommendation row: `CONCEPT · age`.
- *
- * `conceptCode` is `null` only for the assessment-level `NONE_REQUIRED`
- * closure row, which belongs to no single concept — rendering it directly
- * would print a literal "null". The closure row keeps the relative age on
- * its own; its headline already reads "No action required".
- */
+/** Assessment id → policy id, from the assessments feed. */
+function toAssessmentPolicyMap(
+  assessments: ImpactAssessmentSummary[] | null | undefined,
+): Record<string, string> {
+  const map: Record<string, string> = {}
+  for (const assessment of assessments ?? []) map[assessment.id] = assessment.policyId
+  return map
+}
+
+function isActionable(item: RecommendationSummary): boolean {
+  return item.actionKind !== 'NONE_REQUIRED'
+}
+
+/** Neutral display name for a policy the directory cannot resolve. */
+function policyNameForId(policy: { name: string } | null | undefined): string {
+  return policy ? policy.name : 'Unknown policy'
+}
+
+/** Two-argument helper pinned by the dashboard panel tests. */
 export function recommendationMetaLine(
   conceptCode: string | null,
   createdAt: string,
@@ -47,84 +65,28 @@ export function recommendationMetaLine(
   return conceptCode ? `${conceptCode} · ${age}` : age
 }
 
-export function RecommendationsPanel() {
-  const state = useAsyncData<RecommendationSummary[]>(
-    (signal) => listRecommendations({ page: 0, size: 5 }, signal),
-    (data) => data.length === 0,
-  )
-
-  return (
-    <Section
-      title="Recommended actions"
-      description="Personalised to the privacy concepts you care about most."
-    >
-      {state.isInitialLoading ? <SkeletonRows rows={2} /> : null}
-
-      {state.status === 'error' && state.errorMessage ? (
-        <ErrorState message={state.errorMessage} onRetry={state.reload} />
-      ) : null}
-
-      {state.isEmpty ? (
-        <EmptyState
-          title="Nothing needs your attention"
-          description="When a tracked policy changes in a way that affects you, the recommended action appears here."
-        />
-      ) : null}
-
-      {state.data && state.data.length > 0 ? (
-        <ul className="divide-y divide-line border-y border-line">
-          {state.data.map((item) => (
-            <li key={item.id} className="py-5">
-              <Link
-                to={recommendationDetailPath(item.id)}
-                className="flex flex-col gap-2 py-1 transition-colors duration-150 ease-standard sm:flex-row sm:items-center sm:justify-between"
-              >
-                <div className="min-w-0">
-                  <p className="font-body text-base text-ink">
-                    {actionKindLabel(item.actionKind)}
-                  </p>
-                  <p className="mt-1 font-body text-sm text-ink-ghost">
-                    {recommendationMetaLine(item.conceptCode, item.createdAt)}
-                  </p>
-                </div>
-                <StatusChip
-                  label={bandLabel(item.personalizedBand)}
-                  tone={
-                    item.personalizedBand === 'NONE' ? 'neutral' : 'accent'
-                  }
-                  className={bandColor(item.personalizedBand)}
-                />
-              </Link>
-            </li>
-          ))}
-        </ul>
-      ) : null}
-    </Section>
-  )
+function recommendationRowMeta(item: RecommendationSummary): string {
+  const age = formatRelativeTime(item.createdAt)
+  const action = actionKindLabel(item.actionKind)
+  return item.conceptCode
+    ? `${action} — ${item.conceptCode} — ${age}`
+    : `${action} — ${age}`
 }
 
-/**
- * Whether a notification row offers the mark-read action: unread rows
- * only. Read rows never show it.
- */
+export function unreadBadgeLabel(count: number): string | null {
+  if (count <= 0) return null
+  if (count >= UNREAD_BADGE_PAGE_SIZE) return `${UNREAD_BADGE_PAGE_SIZE}+ unread`
+  return `${count} unread`
+}
+
 export function canMarkNotificationRead(notification: Notification): boolean {
   return !notification.read
 }
 
-/**
- * User-facing message for a failed mark-read. Surfaces the backend's
- * own message verbatim, including connectivity guidance for network
- * failures.
- */
 export function toMarkReadError(error: unknown): string {
   return toErrorMessage(error)
 }
 
-/**
- * Marks one notification read, then reloads the feed so the row flips
- * to `Read`. The reload runs only after the POST succeeds; failures
- * propagate to the caller for display and never trigger a reload.
- */
 export async function markReadAndReload(
   notificationId: string,
   reload: () => void,
@@ -133,13 +95,115 @@ export async function markReadAndReload(
   reload()
 }
 
-export function NotificationsPanel() {
+export function RecommendationRow({
+  item,
+  directory,
+  assessmentPolicyMap,
+}: {
+  item: RecommendationSummary
+  directory: Record<string, Policy>
+  assessmentPolicyMap: Record<string, string>
+}) {
+  const policyId = assessmentPolicyMap[item.assessmentId] ?? null
+  const policy = policyId ? (directory[policyId] ?? null) : null
+  return (
+    <li className="ov-row">
+      <Link
+        to={recommendationDetailPath(item.id)}
+        aria-label={`${actionKindLabel(item.actionKind)} — open details`}
+        className="ov-row-main"
+      >
+        <span className="ov-row-title">{actionKindLabel(item.actionKind)}</span>
+        <span className="ov-row-meta">{recommendationRowMeta(item)}</span>
+        <span className="ov-row-meta">
+          About <span>{policyNameForId(policy)}</span>
+        </span>
+      </Link>
+      <div className="ov-row-side">
+        <StatusChip
+          label={bandLabel(item.personalizedBand)}
+          tone={item.personalizedBand === 'NONE' ? 'neutral' : 'accent'}
+          className={bandColor(item.personalizedBand)}
+        />
+        <Lightbulb size={16} strokeWidth={1.8} aria-hidden="true" />
+      </div>
+    </li>
+  )
+}
+
+export function RecommendationsPanel({
+  directory,
+}: {
+  directory: Record<string, Policy>
+}) {
+  const state = useAsyncData<RecommendationSummary[]>(
+    (signal) => listRecommendations({ page: 0, size: 5 }, signal),
+    (data) => data.filter(isActionable).length === 0,
+  )
+  const assessments = useAsyncData(
+    (signal) =>
+      listImpactAssessments({ page: 0, size: RECOMMENDATION_LOOKUP_PAGE_SIZE }, signal),
+    () => false,
+  )
+  const actionable = (state.data?.filter(isActionable) ?? []).slice(0, 5)
+  const policyMap = toAssessmentPolicyMap(assessments.data)
+
+  return (
+    <section className="ov-section" aria-label="Recommended actions">
+      <div className="ov-section-head">
+        <h2 className="type-subheading">Recommended actions</h2>
+        <p className="ov-section-note">Personalised to your privacy profile.</p>
+      </div>
+      {state.isInitialLoading || assessments.isInitialLoading ? (
+        <SkeletonRows rows={2} />
+      ) : null}
+      {state.status === 'error' && state.errorMessage ? (
+        <ErrorState message={state.errorMessage} onRetry={state.reload} />
+      ) : null}
+      {state.isEmpty ? (
+        <p className="ov-empty-note">
+          Nothing needs your attention right now. Recommendations appear when a
+          tracked policy changes in a way that affects you.
+        </p>
+      ) : null}
+      {actionable.length > 0 ? (
+        <ul className="ov-rows">
+          {actionable.map((item) => (
+            <RecommendationRow
+              key={item.id}
+              item={item}
+              directory={directory}
+              assessmentPolicyMap={policyMap}
+            />
+          ))}
+        </ul>
+      ) : null}
+    </section>
+  )
+}
+
+export function notificationPolicyName(
+  directory: Record<string, Policy>,
+  notification: Notification,
+): string {
+  return policyNameForId(directory[notification.policyId])
+}
+
+export function NotificationsPanel({
+  directory,
+}: {
+  directory: Record<string, Policy>
+}) {
   const state = useAsyncData<Notification[]>(
     (signal) => listNotifications({ page: 0, size: 5 }, signal),
     (data) => data.length === 0,
   )
-
-  const unreadCount = state.data?.filter((item) => !item.read).length ?? 0
+  const unread = useAsyncData<Notification[]>(
+    (signal) =>
+      listUnreadNotifications({ page: 0, size: UNREAD_BADGE_PAGE_SIZE }, signal),
+    () => false,
+  )
+  const badge = unreadBadgeLabel(unread.data?.length ?? 0)
   const [pendingIds, setPendingIds] = useState<string[]>([])
   const [markFailure, setMarkFailure] = useState<{
     notificationId: string
@@ -151,73 +215,72 @@ export function NotificationsPanel() {
     setPendingIds((ids) => [...ids, notificationId])
     setMarkFailure(null)
     try {
-      await markReadAndReload(notificationId, state.reload)
-    } catch (error) {
-      setMarkFailure({
-        notificationId,
-        message: toMarkReadError(error),
+      await markReadAndReload(notificationId, () => {
+        state.reload()
+        unread.reload()
       })
+    } catch (error) {
+      setMarkFailure({ notificationId, message: toMarkReadError(error) })
     } finally {
       setPendingIds((ids) => ids.filter((id) => id !== notificationId))
     }
   }
 
   return (
-    <Section
-      title="Recent activity"
-      description="Policy changes detected for the policies you track."
-      actions={
-        unreadCount > 0 ? (
-          <StatusChip label={`${unreadCount} unread`} tone="info" />
-        ) : null
-      }
-    >
+    <section className="ov-section" aria-label="Detected changes">
+      <div className="ov-section-head">
+        <h2 className="type-subheading">Detected changes</h2>
+        <div className="ov-row-side">
+          {badge ? (
+            <StatusChip label={badge} tone="info" className="ov-chip" />
+          ) : null}
+          <p className="ov-section-note">Latest observed policy versions.</p>
+          <Link className="ov-link" to={ROUTES.activity}>
+            View activity
+          </Link>
+        </div>
+      </div>
       {state.isInitialLoading ? <SkeletonRows rows={2} /> : null}
-
       {state.status === 'error' && state.errorMessage ? (
         <ErrorState message={state.errorMessage} onRetry={state.reload} />
       ) : null}
-
       {state.isEmpty ? (
-        <EmptyState
-          title="No changes detected yet"
-          description="Once a tracked policy is checked and a new version is observed, it will show up here."
-        />
+        <p className="ov-empty-note">
+          No changes detected yet. The next observed version will appear here.
+        </p>
       ) : null}
-
       {markFailure ? (
         <ErrorState
           message={markFailure.message}
           onRetry={() => void handleMarkRead(markFailure.notificationId)}
         />
       ) : null}
-
       {state.data && state.data.length > 0 ? (
-        <ul className="divide-y divide-line border-y border-line">
+        <ul className="ov-rows">
           {state.data.map((item) => (
-            <li
-              key={item.id}
-              className="flex flex-col gap-2 py-5 sm:flex-row sm:items-center sm:justify-between"
-            >
-              <Link
-                to={policyDetailPath(item.policyId)}
-                className="min-w-0 flex-1 py-1 transition-colors duration-150 ease-standard"
-              >
-                <p className="font-body text-base text-ink">
-                  Version {item.versionNumber} detected
-                </p>
-                <p className="mt-1 font-body text-sm text-ink-ghost">
+            <li className="ov-row" key={item.id}>
+              <div className="ov-row-main">
+                <span aria-hidden="true">
+                  <BellRing size={16} strokeWidth={1.8} />
+                </span>
+                <Link to={policyDetailPath(item.policyId)} className="ov-row-title">
+                  {notificationPolicyName(directory, item)}
+                </Link>
+                <span className="ov-row-meta">
+                  Version {item.versionNumber} detected ·{' '}
                   {formatRelativeTime(item.createdAt)}
-                </p>
-              </Link>
-              <div className="flex items-center gap-3">
+                </span>
+              </div>
+              <div className="ov-row-side">
                 <StatusChip
                   label={item.read ? 'Read' : 'New'}
                   tone={item.read ? 'neutral' : 'positive'}
+                  className="ov-chip"
                 />
                 {canMarkNotificationRead(item) ? (
                   <Button
                     variant="ghost"
+                    className="ov-btn ov-ghost"
                     isLoading={pendingIds.includes(item.id)}
                     onClick={() => void handleMarkRead(item.id)}
                   >
@@ -229,6 +292,6 @@ export function NotificationsPanel() {
           ))}
         </ul>
       ) : null}
-    </Section>
+    </section>
   )
 }

@@ -1,72 +1,103 @@
 import { getImpactSummary } from '../../api/impact'
 import { listPolicies } from '../../api/policies'
 import { PageContainer } from '../../components/layout/PageContainer'
-import { StatFigure } from '../../components/ui/Layout'
+import { SkeletonRows } from '../../components/ui/AsyncState'
 import { useAsyncData } from '../../hooks/useAsyncData'
 import { maxImpactScoreDisplay } from '../../lib/format'
 import type { ImpactSummary, Policy } from '../../api/types'
 import { HeroSection } from './HeroSection'
+import { ImpactOverview } from './ImpactOverview'
 import { LatestImpactSection } from './LatestImpactSection'
+import { NeedsAttentionSection } from './NeedsAttentionSection'
+import {
+  NotificationsPanel,
+  RecommendationsPanel,
+} from './DashboardPanels'
+import { OnboardingChecklist } from './OnboardingChecklist'
 import { PoliciesSection } from './PoliciesSection'
-import { NotificationsPanel, RecommendationsPanel } from './DashboardPanels'
+import './dashboard.css'
 
 /**
- * The first real product screen: an editorial hero followed by a structured
- * dashboard built entirely from live backend data. No invented figures — every
- * number below is returned by the API, and a panel with no data says so.
+ * Overview command centre. All figures come from the impact summary and the
+ * policy feed; attention flags come from each policy's recorded overview.
+ * Nothing is fabricated, and a confirmed empty account sees compact onboarding
+ * instead of a wall of zero figures.
  */
 export function DashboardPage() {
   const policies = useAsyncData<Policy[]>(
     (signal) => listPolicies({ page: 0, size: 50 }, signal),
     (data) => data.length === 0,
   )
+  const summary = useAsyncData<ImpactSummary>((signal) => getImpactSummary(signal))
 
-  const summary = useAsyncData<ImpactSummary>((signal) =>
-    getImpactSummary(signal),
+  const all = policies.data ?? []
+  const hasPolicies = all.length > 0
+  const directory: Record<string, Policy> = Object.fromEntries(
+    all.map((policy) => [policy.id, policy]),
   )
 
   return (
-    <PageContainer size="wide">
-      <HeroSection />
+    <div className="overview-page">
+      <PageContainer size="wide">
+        <HeroSection />
 
-      {/* Headline figures */}
-      <section aria-label="Key figures" className="py-12 md:py-16 lg:py-10">
-        <div className="grid grid-cols-2 gap-x-6 gap-y-10 lg:grid-cols-4">
-          <StatFigure
-            value={policies.isInitialLoading ? '—' : (policies.data?.length ?? 0)}
-            label="Policies tracked"
-          />
-          <StatFigure
-            value={
-              summary.isInitialLoading ? '—' : (summary.data?.totalAssessments ?? 0)
-            }
-            label="Impact assessments"
-          />
-          <StatFigure
-            value={
-              summary.isInitialLoading
-                ? '—'
-                : (summary.data?.actionableRecommendations ?? 0)
-            }
-            label="Actions recommended"
-            tone="accent"
-          />
-          <StatFigure
-            value={
-              summary.isInitialLoading
-                ? '—'
-                : maxImpactScoreDisplay(summary.data)
-            }
-            label="Highest impact score"
-            tone="info"
-          />
-        </div>
-      </section>
+        {policies.isInitialLoading ? (
+          <div className="ov-section">
+            <SkeletonRows rows={3} />
+          </div>
+        ) : null}
 
-      <LatestImpactSection state={summary} />
-      <PoliciesSection state={policies} />
-      <RecommendationsPanel />
-      <NotificationsPanel />
-    </PageContainer>
+        {hasPolicies ? (
+          <>
+            <dl className="ov-metrics" aria-label="Intelligence summary">
+              <div className="ov-metric">
+                <dt>Policies tracked</dt>
+                <dd className="tabular-nums">{all.length}</dd>
+              </div>
+              <div className="ov-metric">
+                <dt>Impact assessments</dt>
+                <dd className="tabular-nums">
+                  {summary.isInitialLoading ? '—' : summary.data?.totalAssessments ?? 0}
+                </dd>
+              </div>
+              <div className="ov-metric ov-metric-accent">
+                <dt>Actions recommended</dt>
+                <dd className="tabular-nums">
+                  {summary.isInitialLoading ? '—' : summary.data?.actionableRecommendations ?? 0}
+                </dd>
+              </div>
+              <div className="ov-metric">
+                <dt>Highest impact score</dt>
+                <dd className="tabular-nums">
+                  {summary.isInitialLoading ? '—' : maxImpactScoreDisplay(summary.data)}
+                </dd>
+              </div>
+            </dl>
+
+            <NeedsAttentionSection policies={policies} />
+
+            <p className="type-label ov-eyebrow ov-activity-label">
+              Recent activity
+            </p>
+            <div className="ov-two-col">
+              <div>
+                <LatestImpactSection state={summary} />
+                <PoliciesSection state={policies} />
+              </div>
+              <div>
+                <NotificationsPanel directory={directory} />
+                <RecommendationsPanel directory={directory} />
+              </div>
+            </div>
+
+            <ImpactOverview policies={policies} summary={summary} />
+          </>
+        ) : null}
+
+        {policies.status === 'success' && !hasPolicies ? (
+          <OnboardingChecklist />
+        ) : null}
+      </PageContainer>
+    </div>
   )
 }
