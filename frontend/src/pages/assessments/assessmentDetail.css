@@ -42,6 +42,10 @@
   max-width: 56rem;
 }
 
+.asm-report-head .asm-outline-btn {
+  margin-top: 0.125rem;
+}
+
 .asm-report-title {
   margin-top: 1.125rem;
   color: var(--color-ink);
@@ -95,6 +99,16 @@
   background-color: var(--color-accent);
 }
 
+.asm-score-scale {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 0.5rem;
+  color: var(--color-ink-ghost);
+  font-family: var(--font-body);
+  font-size: 0.6875rem;
+  letter-spacing: 0.08em;
+}
+
 .asm-score-verdict {
   display: flex;
   flex-wrap: wrap;
@@ -110,11 +124,12 @@
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   align-content: start;
+  border-top: 1px solid var(--color-line);
 }
 
 .asm-meta-fact {
   min-width: 0;
-  padding: 0.875rem 1.25rem;
+  padding: 1rem 1.25rem;
   border-bottom: 1px solid var(--color-line);
 }
 
@@ -259,7 +274,7 @@
 }
 
 .asm-diff-item {
-  padding-top: 1.125rem;
+  padding-top: 1.25rem;
   border-top: 1px solid var(--color-line-strong);
 }
 
@@ -291,7 +306,7 @@
 
 .asm-compare-cell {
   min-width: 0;
-  padding: 1rem 1.25rem;
+  padding: 1.125rem 1.25rem;
 }
 
 .asm-compare-cell .type-label {
@@ -327,7 +342,7 @@
 }
 
 .asm-break-row {
-  padding: 1.125rem 0;
+  padding: 1.25rem 0;
   border-top: 1px solid var(--color-line);
 }
 
@@ -378,10 +393,6 @@
   .asm-score-panel {
     grid-template-columns: minmax(0, 1fr);
     gap: 2rem;
-  }
-
-  .asm-meta-list {
-    border-top: 1px solid var(--color-line);
   }
 }
 

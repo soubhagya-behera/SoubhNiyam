@@ -138,7 +138,7 @@ export function AssessmentDetailPage() {
             title="Assessment not found"
             description="That assessment reference is missing from the URL."
             action={
-              <LinkButton to={ROUTES.assessments} variant="secondary" className="asm-btn asm-btn-quiet">
+              <LinkButton to={ROUTES.assessments} variant="secondary" className="asm-outline-btn">
                 Back to assessments
               </LinkButton>
             }
@@ -180,7 +180,7 @@ export function AssessmentDetailPage() {
             <LinkButton
               to={policyDetailPath(data.policyId)}
               variant="secondary"
-              className="asm-btn asm-btn-quiet"
+              className="asm-outline-btn"
             >
               View policy
             </LinkButton>
@@ -207,6 +207,10 @@ export function AssessmentDetailPage() {
                     className="asm-score-marker"
                     style={{ left: scorePosition(data.aggregateScore) }}
                   />
+                </div>
+                <div className="asm-score-scale" aria-hidden="true">
+                  <span>0</span>
+                  <span>100</span>
                 </div>
                 <p className="asm-score-verdict">
                   <StatusChip

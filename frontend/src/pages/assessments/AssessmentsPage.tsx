@@ -1,14 +1,11 @@
+import { ClipboardList, RefreshCw } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { listImpactAssessments } from '../../api/impact'
 import { listPolicies } from '../../api/policies'
 import type { ImpactAssessmentSummary, ImpactBand, Policy } from '../../api/types'
 import { assessmentDetailPath, policyDetailPath } from '../../app/routes'
 import { PageContainer } from '../../components/layout/PageContainer'
-import {
-  EmptyState,
-  ErrorState,
-  SkeletonRows,
-} from '../../components/ui/AsyncState'
+import { ErrorState, SkeletonRows } from '../../components/ui/AsyncState'
 import { Button, LinkButton } from '../../components/ui/Button'
 import { HelperNote } from '../../components/ui/HelperNote'
 import { StatusChip } from '../../components/ui/StatusChip'
@@ -20,6 +17,7 @@ import {
   toAssessmentPolicyDirectory,
 } from './assessmentPolicy'
 import './assessments.css'
+import './assessmentLedger.css'
 
 function scorePercent(score: number): string {
   return `${Math.min(100, Math.max(0, score))}%`
@@ -82,9 +80,16 @@ export function AssessmentsPage() {
             <Button
               variant="secondary"
               onClick={assessments.reload}
-              isLoading={assessments.status === 'loading'}
-              className="asm-btn asm-btn-quiet"
+              disabled={assessments.status === 'loading'}
+              aria-busy={assessments.status === 'loading' || undefined}
+              className="asm-outline-btn"
             >
+              <RefreshCw
+                size={16}
+                strokeWidth={1.8}
+                aria-hidden="true"
+                className={assessments.status === 'loading' ? 'animate-spin' : undefined}
+              />
               Refresh
             </Button>
           </div>
@@ -121,13 +126,15 @@ export function AssessmentsPage() {
         ) : null}
 
         <section className="asm-ledger" aria-label="Assessment history">
-          <div className="asm-ledger-head">
-            <span>Policy and change</span>
-            <span>Score</span>
-            <span>Band</span>
-            <span>Assessed</span>
-            <span aria-hidden="true" />
-          </div>
+          {rows.length > 0 ? (
+            <div className="asm-ledger-head">
+              <span>Policy and change</span>
+              <span>Score</span>
+              <span>Band</span>
+              <span>Assessed</span>
+              <span aria-hidden="true" />
+            </div>
+          ) : null}
 
           {assessments.isInitialLoading ? <SkeletonRows rows={5} /> : null}
 
@@ -139,10 +146,18 @@ export function AssessmentsPage() {
           ) : null}
 
           {assessments.isEmpty ? (
-            <EmptyState
-              title="No assessments yet"
-              description="Once a tracked policy is checked and changes, its privacy impact is assessed and listed here."
-            />
+            <div className="asm-empty">
+              <span className="asm-empty-icon" aria-hidden="true">
+                <ClipboardList size={22} strokeWidth={1.6} />
+              </span>
+              <div className="asm-empty-copy">
+                <h2 className="type-subheading">No assessments yet</h2>
+                <p className="type-body">
+                  Once a tracked policy is checked and changes, its privacy
+                  impact is assessed and listed here.
+                </p>
+              </div>
+            </div>
           ) : null}
 
           {rows.length > 0 ? (
@@ -224,7 +239,7 @@ export function AssessmentsPage() {
         </section>
 
         <footer className="asm-foot">
-          <HelperNote>
+          <HelperNote className="asm-note">
             Scores follow the privacy profile recorded with each assessment.
             Updating your preferences only affects future assessments.
           </HelperNote>

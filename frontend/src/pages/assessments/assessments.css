@@ -73,31 +73,80 @@
   color: var(--color-negative);
 }
 
-/* Shared controls adopt Privacy's 10px radius and restrained hover treatment
-   without changing the global Button component used by other pages. */
-.assessments-page .asm-btn {
+/**
+ * Privacy's outlined accent control, expressed against the shared Button and
+ * LinkButton components rather than a second button implementation. Geometry,
+ * colour, hover, focus and disabled states mirror Privacy's OutlineButton
+ * (`tone="accent"`, 44px minimum height, 24px horizontal padding, 10px radius).
+ */
+.assessments-page .asm-outline-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.625rem;
   min-height: 2.75rem;
-  padding: 0.5rem 1.25rem;
+  padding: 0.875rem 1.5rem;
+  border: 1px solid color-mix(in oklab, var(--color-accent) 40%, transparent);
   border-radius: 10px;
+  background-color: transparent;
+  color: var(--color-accent);
   font-family: var(--font-body);
   font-size: 1rem;
-  line-height: 1.5;
+  font-weight: 400;
+  line-height: 1.5rem;
   letter-spacing: 0.01em;
   transition:
+    transform 150ms var(--ease-standard),
     background-color 150ms var(--ease-standard),
     border-color 150ms var(--ease-standard),
     color 150ms var(--ease-standard);
 }
 
-.assessments-page .asm-btn-quiet {
-  border: 1px solid var(--color-line-strong);
-  background-color: transparent;
-  color: var(--color-ink);
+.assessments-page .asm-outline-btn:hover:not(:disabled) {
+  transform: translateY(-2px);
+  border-color: color-mix(in oklab, var(--color-accent) 70%, transparent);
+  background-color: color-mix(in oklab, var(--color-accent) 10%, transparent);
 }
 
-.assessments-page .asm-btn-quiet:hover:not(:disabled) {
-  border-color: color-mix(in oklab, var(--color-accent-soft) 55%, var(--color-line-strong));
-  background-color: color-mix(in oklab, var(--color-accent) 6%, transparent);
+.assessments-page .asm-outline-btn:active:not(:disabled) {
+  transform: translateY(0) scale(0.985);
+}
+
+.assessments-page .asm-outline-btn:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 3px;
+}
+
+.assessments-page .asm-outline-btn:disabled {
+  transform: none;
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .assessments-page .asm-outline-btn:hover:not(:disabled),
+  .assessments-page .asm-outline-btn:active:not(:disabled) {
+    transform: none;
+  }
+}
+
+.assessments-page .asm-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.625rem;
+  min-height: 2.75rem;
+  padding: 0.875rem 1.5rem;
+  border-radius: 10px;
+  font-family: var(--font-body);
+  font-size: 1rem;
+  font-weight: 400;
+  line-height: 1.5rem;
+  letter-spacing: 0.01em;
+  transition:
+    background-color 150ms var(--ease-standard),
+    border-color 150ms var(--ease-standard),
+    color 150ms var(--ease-standard);
 }
 
 .assessments-page .asm-btn-ghost {
@@ -118,10 +167,10 @@
 
 /* ---- Listing: masthead and derived overview ----------------------------- */
 .asm-masthead {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 2rem;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 2rem 3rem;
   padding-bottom: 2.25rem;
   border-bottom: 1px solid var(--color-line);
 }
@@ -155,8 +204,12 @@
 }
 
 .asm-count {
+  display: flex;
+  height: 2.75rem;
+  flex-direction: column;
+  justify-content: center;
   padding-right: 1.5rem;
-  border-right: 1px solid var(--color-line);
+  border-right: 1px solid var(--color-line-strong);
   text-align: right;
 }
 
@@ -165,15 +218,17 @@
 }
 
 .asm-count-value {
-  margin-top: 0.375rem;
+  margin-top: 0.25rem;
   color: var(--color-ink-secondary);
   font-size: 0.875rem;
+  line-height: 1.2;
 }
 
 .asm-count-value strong {
   color: var(--color-ink);
   font-size: 1.5rem;
   font-weight: 300;
+  line-height: 1;
 }
 
 .asm-count-pending {
@@ -228,203 +283,22 @@
   font-size: 0.875rem;
 }
 
-/* ---- Listing: assessment ledger ----------------------------------------- */
-.asm-ledger {
+.asm-foot {
   padding-top: 1.5rem;
 }
 
-.asm-ledger-head,
-.asm-row {
-  display: grid;
-  grid-template-columns:
-    minmax(0, 2.4fr) minmax(6rem, 0.9fr) minmax(6.5rem, 0.85fr)
-    minmax(9rem, 1.1fr) auto;
-  align-items: center;
-  gap: 1rem;
-}
-
-.asm-ledger-head {
-  padding-bottom: 0.875rem;
-  border-bottom: 1px solid var(--color-line-strong);
-  color: var(--color-ink-ghost);
-  font-family: var(--font-body);
-  font-size: 0.75rem;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-
-.asm-rows {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.asm-row {
-  padding: 1.125rem 0;
-  border-bottom: 1px solid var(--color-line);
-  transition: background-color 150ms var(--ease-standard);
-}
-
-.asm-row:hover {
-  background-color: color-mix(in oklab, var(--color-raised) 65%, transparent);
-}
-
-.asm-row-policy {
-  min-width: 0;
-}
-
-.asm-row-title {
-  display: inline-block;
-  max-width: 100%;
-  color: var(--color-ink);
-  font-family: var(--font-body);
-  font-size: 1.0625rem;
-  font-weight: 600;
-  line-height: 1.4;
-  overflow-wrap: anywhere;
-  text-decoration: none;
-}
-
-a.asm-row-title:hover {
-  color: var(--color-accent-soft);
-  text-decoration: underline;
-  text-underline-offset: 4px;
-}
-
-.asm-row-title-muted {
-  color: var(--color-ink-secondary);
-}
-
-.asm-row-sub {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem;
-  margin-top: 0.375rem;
+.assessments-page .asm-note {
+  max-width: 52rem;
   color: var(--color-ink-muted);
-  font-family: var(--font-body);
-  font-size: 0.8125rem;
-  line-height: 1.5;
+  font-size: 0.875rem;
+  line-height: 1.6;
 }
 
-.asm-sep {
-  color: var(--color-ink-ghost);
-}
-
-.asm-score-value {
-  color: var(--color-ink);
-  font-family: var(--font-display);
-  font-size: 1.5rem;
-  font-weight: 300;
-  line-height: 1;
-}
-
-.asm-score-value span {
-  margin-left: 0.25rem;
-  color: var(--color-ink-faint);
-  font-family: var(--font-body);
-  font-size: 0.75rem;
-}
-
-.asm-score-track {
-  display: block;
-  height: 3px;
-  margin-top: 0.625rem;
-  background-color: var(--color-line);
-}
-
-.asm-score-fill {
-  display: block;
-  height: 100%;
-  background-color: var(--color-accent);
-}
-
-.asm-row-when time {
-  color: var(--color-ink-secondary);
-  font-size: 0.8125rem;
-  white-space: nowrap;
-}
-
-.asm-row-action {
-  justify-self: end;
-}
-
-.asm-policy-link {
-  min-height: 2.25rem;
-  font-size: 0.8125rem;
-}
-
-.asm-row-score::before,
-.asm-row-band::before,
-.asm-row-when::before {
-  display: none;
-}
-
-.asm-foot {
-  padding-top: 1.75rem;
-}
-
-/* ---- Responsive listing ------------------------------------------------- */
-@media (max-width: 1180px) {
-  .asm-ledger-head,
-  .asm-row {
-    grid-template-columns:
-      minmax(0, 2fr) minmax(5rem, 0.8fr) minmax(5.5rem, 0.8fr)
-      minmax(8rem, 1fr) auto;
-    gap: 0.75rem;
-  }
-}
-
-@media (max-width: 1023.98px) {
-  .asm-ledger-head {
-    display: none;
-  }
-
-  .asm-row {
-    grid-template-columns: minmax(0, 1fr) auto;
-    row-gap: 1rem;
-  }
-
-  .asm-row-policy {
-    grid-column: 1 / -1;
-  }
-
-  .asm-row-score {
-    grid-column: 1;
-  }
-
-  .asm-row-band {
-    grid-column: 2;
-    justify-self: end;
-  }
-
-  .asm-row-when,
-  .asm-row-action {
-    grid-column: 1 / -1;
-  }
-
-  .asm-row-action {
-    justify-self: start;
-  }
-
-  .asm-row-score::before,
-  .asm-row-band::before,
-  .asm-row-when::before {
-    display: block;
-    margin-bottom: 0.375rem;
-    color: var(--color-ink-ghost);
-    font-family: var(--font-body);
-    font-size: 0.6875rem;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    content: attr(data-label);
-  }
-}
-
+/* ---- Responsive masthead and overview ----------------------------------- */
 @media (max-width: 767.98px) {
   .asm-masthead {
-    align-items: flex-start;
-    flex-direction: column;
+    align-items: start;
+    grid-template-columns: minmax(0, 1fr);
     gap: 1.5rem;
   }
 
@@ -457,9 +331,5 @@ a.asm-row-title:hover {
 
   .asm-overview-item {
     padding-right: 0.75rem;
-  }
-
-  .asm-row-when time {
-    white-space: normal;
   }
 }
