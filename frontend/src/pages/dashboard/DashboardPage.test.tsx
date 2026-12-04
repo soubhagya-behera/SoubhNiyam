@@ -151,9 +151,11 @@ describe('DashboardPage first-time onboarding', () => {
     renderDashboard()
 
     expect((await screen.findAllByRole('list')).length).toBeGreaterThan(0)
+    // One add action lives in the welcome block; onboarding does not repeat it.
+    expect(screen.getAllByRole('link', { name: 'Add a policy' })).toHaveLength(1)
     expect(
-      screen.getByRole('link', { name: 'Add your first policy' }),
-    ).toBeTruthy()
+      screen.queryByRole('link', { name: 'Add your first policy' }),
+    ).toBeNull()
     expect(
       screen.getByRole('link', { name: 'See how SoubhNiyam works' }),
     ).toBeTruthy()

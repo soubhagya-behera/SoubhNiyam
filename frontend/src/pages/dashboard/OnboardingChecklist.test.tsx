@@ -39,11 +39,12 @@ describe('OnboardingChecklist', () => {
     expect(document.querySelectorAll('.ov-step-done')).toHaveLength(2)
   })
 
-  it('keeps the primary CTA and the secondary help link', () => {
+  it('keeps the help link without duplicating the add action', () => {
     renderChecklist()
 
-    const primary = screen.getByRole('link', { name: 'Add your first policy' })
-    expect(primary.getAttribute('href')).toBe('/app/policies?add=1')
+    expect(
+      screen.queryByRole('link', { name: 'Add your first policy' }),
+    ).toBeNull()
 
     const help = screen.getByRole('link', { name: 'See how SoubhNiyam works' })
     expect(help.getAttribute('href')).toBe('/')

@@ -62,12 +62,6 @@ export function OnboardingChecklist({ completed = 0 }: { completed?: number }) {
 
       <div className="ov-onboard-actions">
         <LinkButton
-          to={`${ROUTES.policies}?add=1`}
-          className="ov-btn ov-primary"
-        >
-          Add your first policy
-        </LinkButton>
-        <LinkButton
           to={ROUTES.home}
           variant="secondary"
           className="ov-btn ov-outline"
