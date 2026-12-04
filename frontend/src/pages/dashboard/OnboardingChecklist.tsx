@@ -55,6 +55,11 @@ export function OnboardingChecklist({ completed = 0 }: { completed?: number }) {
                 <span className="ov-step-title">{step.title}</span>
                 <span className="ov-step-detail">{step.detail}</span>
               </span>
+              {index < STEPS.length - 1 ? (
+                <span className="ov-signal-track" aria-hidden="true">
+                  <span className="ov-signal" />
+                </span>
+              ) : null}
             </li>
           )
         })}
