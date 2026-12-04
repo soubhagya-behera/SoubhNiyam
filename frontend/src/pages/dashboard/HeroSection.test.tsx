@@ -8,7 +8,7 @@ afterEach(() => {
   cleanup()
 })
 
-describe('HeroSection CTAs', () => {
+describe('HeroSection', () => {
   it('opens the add form directly from the primary CTA', () => {
     render(
       <MemoryRouter>
@@ -20,15 +20,14 @@ describe('HeroSection CTAs', () => {
     expect(primary.getAttribute('href')).toBe('/app/policies?add=1')
   })
 
-  it('navigates to the policy list without opening the form for the secondary CTA', () => {
+  it('keeps a single clear action in the welcome block', () => {
     render(
       <MemoryRouter>
         <HeroSection />
       </MemoryRouter>,
     )
 
-    const secondary = screen.getByRole('link', { name: 'View policies' })
-    expect(secondary.getAttribute('href')).toBe('/app/policies')
-    expect(secondary.getAttribute('href')).not.toContain('add=1')
+    expect(screen.getAllByRole('link')).toHaveLength(1)
+    expect(screen.queryByRole('link', { name: 'View policies' })).toBeNull()
   })
 })

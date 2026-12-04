@@ -1,41 +1,65 @@
+import { Check } from 'lucide-react'
 import { LinkButton } from '../../components/ui/Button'
 import { ROUTES } from '../../app/routes'
-import './dashboard.css'
+import { cn } from '../../lib/cn'
+import './dashboardStates.css'
 
 const STEPS = [
   {
-    title: 'Add a privacy policy you care about.',
-    detail: 'Paste the URL of a policy page you want the engine to watch.',
+    title: 'Track a policy',
+    detail: 'Add the URL of a privacy policy or terms document you want watched.',
   },
   {
-    title: 'Save its first baseline.',
-    detail: 'Right after you add it, we record the current wording so future changes can be compared against it.',
+    title: 'Establish its baseline',
+    detail: 'The first check saves the current wording so later versions can be compared.',
   },
   {
-    title: 'We explain future changes and their impact.',
-    detail: 'When the policy changes, you will see what changed, how it affects you, and what you can do.',
+    title: 'Understand its impact',
+    detail: 'When a change is detected you see what changed, why it matters and what to do.',
   },
 ] as const
 
-/** Compact first-run guidance, shown only for a confirmed empty account. */
-export function OnboardingChecklist() {
+/**
+ * First-run setup as a connected workflow. Progress is only shown when the
+ * caller can support it with real application state; nothing is pre-ticked.
+ */
+export function OnboardingChecklist({ completed = 0 }: { completed?: number }) {
+  const done = Math.min(STEPS.length, Math.max(0, completed))
+
   return (
-    <section className="ov-section" aria-label="Get started">
+    <section className="ov-setup" aria-labelledby="ov-setup-title">
       <div className="ov-section-head">
-        <p className="type-label ov-eyebrow">Get started</p>
-        <p className="ov-section-note">Three steps to your first result.</p>
+        <div>
+          <p className="type-label ov-eyebrow">Get started</p>
+          <h2 className="type-subheading" id="ov-setup-title">
+            Set up your workspace
+          </h2>
+        </div>
+        {done > 0 ? (
+          <p className="ov-section-note">{done} of 3 steps complete</p>
+        ) : null}
       </div>
-      <ol className="ov-onboard">
-        {STEPS.map((step, index) => (
-          <li key={step.title}>
-            <span className="ov-step-num" aria-hidden="true">
-              {String(index + 1).padStart(2, '0')}
-            </span>
-            <span className="ov-step-title">{step.title}</span>
-            <span className="ov-step-detail">{step.detail}</span>
-          </li>
-        ))}
+
+      <ol className="ov-workflow">
+        {STEPS.map((step, index) => {
+          const isDone = index < done
+          return (
+            <li
+              key={step.title}
+              className={cn('ov-workflow-step', isDone && 'ov-step-done')}
+            >
+              <span className="ov-step-marker" aria-hidden="true">
+                {isDone ? <Check size={15} strokeWidth={2} /> : index + 1}
+              </span>
+              <span className="ov-workflow-copy">
+                <span className="ov-step-title">{step.title}</span>
+                <span className="ov-step-detail">{step.detail}</span>
+              </span>
+            </li>
+          )
+        })}
       </ol>
+
       <div className="ov-onboard-actions">
         <LinkButton
           to={`${ROUTES.policies}?add=1`}

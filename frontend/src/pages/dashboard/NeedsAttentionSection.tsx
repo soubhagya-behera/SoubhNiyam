@@ -5,7 +5,7 @@ import { StatusChip } from '../../components/ui/StatusChip'
 import { policyDetailPath } from '../../app/routes'
 import type { AsyncState } from '../../hooks/useAsyncData'
 import type { Policy } from '../../api/types'
-import { attentionReason, useDashboardOverviews } from './useDashboardOverviews'
+import { attentionReason, type DashboardOverviewMap } from './useDashboardOverviews'
 import './dashboard.css'
 
 /**
@@ -15,11 +15,12 @@ import './dashboard.css'
  */
 export function NeedsAttentionSection({
   policies,
+  overviews,
 }: {
   policies: AsyncState<Policy[]>
+  overviews: DashboardOverviewMap
 }) {
   const tracked = policies.data ?? []
-  const overviews = useDashboardOverviews(tracked.map((policy) => policy.id))
   const attention = tracked.flatMap((policy) => {
     const state = overviews.map[policy.id]
     if (!state || state.status !== 'ready') return []

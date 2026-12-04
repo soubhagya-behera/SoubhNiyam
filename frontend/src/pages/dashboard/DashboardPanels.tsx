@@ -13,7 +13,7 @@ import { ErrorState, SkeletonRows } from '../../components/ui/AsyncState'
 import { Button } from '../../components/ui/Button'
 import { StatusChip } from '../../components/ui/StatusChip'
 import { policyDetailPath, recommendationDetailPath, ROUTES } from '../../app/routes'
-import { useAsyncData } from '../../hooks/useAsyncData'
+import { useAsyncData, type AsyncState } from '../../hooks/useAsyncData'
 import {
   actionKindLabel,
   bandColor,
@@ -191,13 +191,17 @@ export function notificationPolicyName(
 
 export function NotificationsPanel({
   directory,
+  notificationsState,
 }: {
   directory: Record<string, Policy>
+  notificationsState?: AsyncState<Notification[]>
 }) {
-  const state = useAsyncData<Notification[]>(
+  const own = useAsyncData<Notification[]>(
     (signal) => listNotifications({ page: 0, size: 5 }, signal),
     (data) => data.length === 0,
+    { enabled: !notificationsState },
   )
+  const state = notificationsState ?? own
   const unread = useAsyncData<Notification[]>(
     (signal) =>
       listUnreadNotifications({ page: 0, size: UNREAD_BADGE_PAGE_SIZE }, signal),

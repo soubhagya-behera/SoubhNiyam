@@ -147,25 +147,25 @@ afterEach(() => {
 })
 
 describe('DashboardPage first-time onboarding', () => {
-  it('shows the onboarding checklist instead of zero figures for an empty account', async () => {
+  it('shows setup guidance and honest zero figures for an empty account', async () => {
     renderDashboard()
 
-    expect(await screen.findByRole('list')).toBeTruthy()
+    expect((await screen.findAllByRole('list')).length).toBeGreaterThan(0)
     expect(
       screen.getByRole('link', { name: 'Add your first policy' }),
     ).toBeTruthy()
     expect(
       screen.getByRole('link', { name: 'See how SoubhNiyam works' }),
     ).toBeTruthy()
+    expect(screen.getByText('Set up your workspace')).toBeTruthy()
+    expect(screen.getByText('Your workspace activity')).toBeTruthy()
 
-    // No stat wall and no data panels for a confirmed empty account.
-    expect(
-      screen.queryByText('Policies tracked'),
-    ).toBeNull()
+    // The snapshot reports real zeros; no populated panels are shown.
+    expect(screen.getByText('Tracked policies')).toBeTruthy()
+    expect(screen.getByText('Detected changes')).toBeTruthy()
     expect(screen.queryByRole('region', { name: 'Impact overview' })).toBeNull()
     expect(screen.queryByText('Needs attention')).toBeNull()
     expect(screen.queryByText('Recent activity')).toBeNull()
-    expect(screen.queryByText('Detected changes')).toBeNull()
   })
 })
 

@@ -1,10 +1,10 @@
 import { getImpactSummary } from '../../api/impact'
+import { listNotifications } from '../../api/notifications'
 import { listPolicies } from '../../api/policies'
 import { PageContainer } from '../../components/layout/PageContainer'
 import { SkeletonRows } from '../../components/ui/AsyncState'
 import { useAsyncData } from '../../hooks/useAsyncData'
-import { maxImpactScoreDisplay } from '../../lib/format'
-import type { ImpactSummary, Policy } from '../../api/types'
+import type { ImpactSummary, Notification, Policy } from '../../api/types'
 import { HeroSection } from './HeroSection'
 import { ImpactOverview } from './ImpactOverview'
 import { LatestImpactSection } from './LatestImpactSection'
@@ -13,15 +13,19 @@ import {
   NotificationsPanel,
   RecommendationsPanel,
 } from './DashboardPanels'
+import { EmptyWorkspaceActivity } from './EmptyWorkspaceActivity'
+import { MonitoringOverviewSection } from './MonitoringOverviewSection'
 import { OnboardingChecklist } from './OnboardingChecklist'
 import { PoliciesSection } from './PoliciesSection'
+import { useDashboardOverviews } from './useDashboardOverviews'
 import './dashboard.css'
+import './dashboardStates.css'
 
 /**
- * Overview command centre. All figures come from the impact summary and the
- * policy feed; attention flags come from each policy's recorded overview.
- * Nothing is fabricated, and a confirmed empty account sees compact onboarding
- * instead of a wall of zero figures.
+ * Overview command centre. Every figure comes from a real endpoint: the
+ * policy feed, the impact summary, the notification feed and per-policy
+ * overviews. The two account states share one composition; only the content
+ * changes when there is nothing recorded yet.
  */
 export function DashboardPage() {
   const policies = useAsyncData<Policy[]>(
@@ -29,17 +33,61 @@ export function DashboardPage() {
     (data) => data.length === 0,
   )
   const summary = useAsyncData<ImpactSummary>((signal) => getImpactSummary(signal))
+  const notifications = useAsyncData<Notification[]>(
+    (signal) => listNotifications({ page: 0, size: 100 }, signal),
+    (data) => data.length === 0,
+  )
 
   const all = policies.data ?? []
   const hasPolicies = all.length > 0
+  const overviews = useDashboardOverviews(all.map((policy) => policy.id))
   const directory: Record<string, Policy> = Object.fromEntries(
     all.map((policy) => [policy.id, policy]),
   )
+  const figure = (value: number | string | undefined) =>
+    value === undefined ? '—' : value
 
   return (
     <div className="overview-page">
       <PageContainer size="wide">
         <HeroSection />
+
+        <dl className="ov-metrics" aria-label="Workspace snapshot">
+          <div className="ov-metric">
+            <dt>Tracked policies</dt>
+            <dd className="tabular-nums">
+              {figure(policies.isInitialLoading ? undefined : all.length)}
+            </dd>
+          </div>
+          <div className="ov-metric">
+            <dt>Detected changes</dt>
+            <dd className="tabular-nums">
+              {figure(
+                notifications.isInitialLoading
+                  ? undefined
+                  : notifications.data?.length ?? 0,
+              )}
+            </dd>
+          </div>
+          <div className="ov-metric">
+            <dt>Impact assessments</dt>
+            <dd className="tabular-nums">
+              {figure(
+                summary.isInitialLoading ? undefined : summary.data?.totalAssessments ?? 0,
+              )}
+            </dd>
+          </div>
+          <div className="ov-metric ov-metric-accent">
+            <dt>Open recommendations</dt>
+            <dd className="tabular-nums">
+              {figure(
+                summary.isInitialLoading
+                  ? undefined
+                  : summary.data?.actionableRecommendations ?? 0,
+              )}
+            </dd>
+          </div>
+        </dl>
 
         {policies.isInitialLoading ? (
           <div className="ov-section">
@@ -49,53 +97,34 @@ export function DashboardPage() {
 
         {hasPolicies ? (
           <>
-            <dl className="ov-metrics" aria-label="Intelligence summary">
-              <div className="ov-metric">
-                <dt>Policies tracked</dt>
-                <dd className="tabular-nums">{all.length}</dd>
-              </div>
-              <div className="ov-metric">
-                <dt>Impact assessments</dt>
-                <dd className="tabular-nums">
-                  {summary.isInitialLoading ? '—' : summary.data?.totalAssessments ?? 0}
-                </dd>
-              </div>
-              <div className="ov-metric ov-metric-accent">
-                <dt>Actions recommended</dt>
-                <dd className="tabular-nums">
-                  {summary.isInitialLoading ? '—' : summary.data?.actionableRecommendations ?? 0}
-                </dd>
-              </div>
-              <div className="ov-metric">
-                <dt>Highest impact score</dt>
-                <dd className="tabular-nums">
-                  {summary.isInitialLoading ? '—' : maxImpactScoreDisplay(summary.data)}
-                </dd>
-              </div>
-            </dl>
+            <NeedsAttentionSection policies={policies} overviews={overviews} />
 
-            <NeedsAttentionSection policies={policies} />
+            <NotificationsPanel
+              directory={directory}
+              notificationsState={notifications}
+            />
+
+            <div className="ov-impact-group">
+              <LatestImpactSection state={summary} />
+              <ImpactOverview policies={policies} summary={summary} />
+            </div>
+
+            <RecommendationsPanel directory={directory} />
 
             <p className="type-label ov-eyebrow ov-activity-label">
               Recent activity
             </p>
-            <div className="ov-two-col">
-              <div>
-                <LatestImpactSection state={summary} />
-                <PoliciesSection state={policies} />
-              </div>
-              <div>
-                <NotificationsPanel directory={directory} />
-                <RecommendationsPanel directory={directory} />
-              </div>
-            </div>
+            <PoliciesSection state={policies} />
 
-            <ImpactOverview policies={policies} summary={summary} />
+            <MonitoringOverviewSection policies={policies} overviews={overviews} />
           </>
         ) : null}
 
         {policies.status === 'success' && !hasPolicies ? (
-          <OnboardingChecklist />
+          <>
+            <OnboardingChecklist />
+            <EmptyWorkspaceActivity />
+          </>
         ) : null}
       </PageContainer>
     </div>
