@@ -5,38 +5,34 @@ import {
   ErrorState,
   SkeletonRows,
 } from '../../components/ui/AsyncState'
-import { Section } from '../../components/ui/Layout'
 import { StatusChip } from '../../components/ui/StatusChip'
 import { policyDetailPath, ROUTES } from '../../app/routes'
 import { displayUrl, formatRelativeTime, statusLabel } from '../../lib/format'
 import type { AsyncState } from '../../hooks/useAsyncData'
 import type { Policy } from '../../api/types'
+import './dashboard.css'
 
-/** Preview of the tracked policies, linking through to the policies page. */
+/** Short preview of tracked policies, linking through to the full directory. */
 export function PoliciesSection({ state }: { state: AsyncState<Policy[]> }) {
-  const policies = state.data ?? []
-  const preview = policies.slice(0, 5)
+  const preview = (state.data ?? []).slice(0, 5)
 
   return (
-    <Section
-      title="Your policies"
-      description="The documents this engine is currently watching."
-      actions={
+    <section className="ov-section" aria-label="Your policies">
+      <div className="ov-section-head">
+        <h2 className="type-subheading">Your policies</h2>
         <Button
           variant="secondary"
+          className="ov-btn ov-outline"
           onClick={state.reload}
-          isLoading={state.status === 'loading'}
+          disabled={state.status === 'loading'}
         >
           Refresh
         </Button>
-      }
-    >
+      </div>
       {state.isInitialLoading ? <SkeletonRows rows={3} /> : null}
-
       {state.status === 'error' && state.errorMessage ? (
         <ErrorState message={state.errorMessage} onRetry={state.reload} />
       ) : null}
-
       {state.isEmpty ? (
         <EmptyState
           title="No policies yet"
@@ -44,37 +40,28 @@ export function PoliciesSection({ state }: { state: AsyncState<Policy[]> }) {
           action={<LinkButton to={ROUTES.policies}>Add a policy</LinkButton>}
         />
       ) : null}
-
       {preview.length > 0 ? (
-        <ul className="divide-y divide-line border-y border-line">
+        <ul className="ov-rows">
           {preview.map((policy) => (
-            <li key={policy.id} className="py-5">
-              <Link
-                to={policyDetailPath(policy.id)}
-                className="flex flex-col gap-3 py-1 transition-colors duration-150 ease-standard sm:flex-row sm:items-center sm:justify-between"
-              >
-                <span className="min-w-0">
-                  <span className="block truncate font-body text-base text-ink">
-                    {policy.name}
-                  </span>
-                  <span className="mt-1 block truncate font-body text-sm text-ink-ghost">
-                    {displayUrl(policy.url)}
-                  </span>
-                </span>
-                <span className="flex shrink-0 items-center gap-4">
-                  <span className="font-body text-sm text-ink-ghost">
-                    {formatRelativeTime(policy.updatedAt)}
-                  </span>
-                  <StatusChip
-                    label={statusLabel(policy.status)}
-                    tone={policy.status === 'ACTIVE' ? 'positive' : 'neutral'}
-                  />
-                </span>
+            <li className="ov-row" key={policy.id}>
+              <Link className="ov-row-main" to={policyDetailPath(policy.id)}>
+                <span className="ov-row-title">{policy.name}</span>
+                <span className="ov-row-meta">{displayUrl(policy.url)}</span>
               </Link>
+              <div className="ov-row-side">
+                <span className="ov-section-note">
+                  {formatRelativeTime(policy.updatedAt)}
+                </span>
+                <StatusChip
+                  label={statusLabel(policy.status)}
+                  tone={policy.status === 'ACTIVE' ? 'positive' : 'neutral'}
+                  className="ov-chip"
+                />
+              </div>
             </li>
           ))}
         </ul>
       ) : null}
-    </Section>
+    </section>
   )
 }
