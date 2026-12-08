@@ -8,11 +8,8 @@ import {
   ArrowRight,
   Eye,
   EyeOff,
-  FileText,
-  History,
   Lock,
   Mail,
-  TrendingUp,
 } from 'lucide-react'
 import { isApiError, toErrorMessage } from '../../api/errors'
 import { useAuth } from '../../auth/AuthContext'
@@ -20,6 +17,8 @@ import { BrandMark } from '../../components/navigation/BrandMark'
 import { ROUTES } from '../../app/routes'
 import { cn } from '../../lib/cn'
 import './login.css'
+import './login-form.css'
+import './login-motion.css'
 
 /** Where to return after a successful sign-in, defaulting to the overview. */
 function resolveRedirect(state: unknown): string {
@@ -63,6 +62,39 @@ const panelItem: Variants = {
     y: 0,
     transition: { duration: 0.45, ease: EASE },
   },
+}
+
+/**
+ * Non-interactive background layer: dot grids, circuit traces, emerald
+ * connection nodes and a restrained signal sweep. All animation is CSS,
+ * so reduced-motion preferences are honoured by the global stylesheet.
+ */
+function LoginBackdrop() {
+  return (
+    <div className="log-backdrop" aria-hidden="true">
+      <div className="log-grid-dots log-grid-dots--top" />
+      <div className="log-grid-dots log-grid-dots--left" />
+      <div className="log-grid-dots log-grid-dots--right" />
+      <svg
+        className="log-circuits"
+        viewBox="0 0 1440 900"
+        preserveAspectRatio="xMidYMid slice"
+        focusable="false"
+      >
+        <path className="log-trace" d="M500 278 L604 216 L718 216 L758 176" />
+        <path className="log-trace" d="M548 332 L632 332 L730 398 L860 398" />
+        <path className="log-trace" d="M690 452 L766 452 L820 506 L940 506" />
+        <path className="log-trace" d="M60 762 L176 762 L226 712 L340 712" />
+        <path className="log-trace" d="M286 806 L470 806 L518 758 L648 758" />
+        <path className="log-trace log-trace--flow" d="M500 278 L604 216 L718 216 L758 176" />
+        <path className="log-trace log-trace--flow" d="M690 452 L766 452 L820 506 L940 506" />
+        <circle className="log-node" cx="718" cy="216" r="2.5" />
+        <circle className="log-node log-node--delay" cx="766" cy="452" r="2.5" />
+        <circle className="log-node log-node--late" cx="226" cy="712" r="2.5" />
+      </svg>
+      <div className="log-scanline" />
+    </div>
+  )
 }
 
 export function LoginPage() {
@@ -118,20 +150,31 @@ export function LoginPage() {
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className="pie log">
+      <div className="log">
+        <LoginBackdrop />
+
         <header className="log-header">
           <div className="shell-frame log-header-inner">
             <Link
               to={ROUTES.home}
-              className="flex min-h-11 items-center"
+              className="log-brand"
               aria-label="SoubhNiyam home"
             >
               <BrandMark />
+              <span className="log-brand-dot" aria-hidden="true" />
             </Link>
-            <Link to={ROUTES.home} className="log-back">
-              <ArrowLeft size={16} aria-hidden="true" />
-              Back to overview
-            </Link>
+            <div className="log-header-right">
+              <p className="log-header-meta">
+                SYSTEM ACCESS
+                <span className="log-header-slash">/</span>
+                SECURE GATEWAY
+              </p>
+              <span className="log-header-divider" aria-hidden="true" />
+              <Link to={ROUTES.home} className="log-back ix-link">
+                <ArrowLeft size={16} aria-hidden="true" />
+                Back to overview
+              </Link>
+            </div>
           </div>
         </header>
 
@@ -147,105 +190,51 @@ export function LoginPage() {
               >
                 <motion.p className="log-eyebrow" variants={storyItem}>
                   POLICY CHANGE INTELLIGENCE
+                  <span className="log-eyebrow-slash">/</span>
+                  <span className="log-eyebrow-node">NODE 01</span>
                 </motion.p>
 
                 <h1 id="log-title" className="log-title">
-                  <span className="log-title-line">Welcome back.</span>
-                  <span className="log-title-line">Pick up where</span>
+                  <span className="log-title-line">Your policies.</span>
+                  <span className="log-title-line">Your signal.</span>
                   <span className="log-title-line log-title-accent">
-                    the policy changed.
+                    Your control.
                   </span>
                 </h1>
 
                 <motion.p className="log-lede" variants={storyItem}>
-                  Your tracked policies, version history, and impact assessments
-                  are ready.
+                  Return to your workspace to monitor policy changes, impact
+                  assessments and audit trails.
                 </motion.p>
-                <motion.div
-                  className="log-timeline"
-                  variants={storyItem}
-                  aria-label="Version timeline"
-                >
-                  <div className="log-timeline-track">
-                    <span className="log-timeline-rule" aria-hidden="true" />
-                    <motion.span
-                      className="log-timeline-marker"
-                      aria-hidden="true"
-                      initial={{ scale: 0.7, opacity: 0 }}
-                      animate={{ scale: 1, opacity: 1 }}
-                      transition={{ duration: 0.35, ease: EASE, delay: 0.3 }}
-                    />
-                    <span className="log-timeline-rule" aria-hidden="true" />
-                    <motion.span
-                      className="log-timeline-marker"
-                      aria-hidden="true"
-                      initial={{ scale: 0.7, opacity: 0 }}
-                      animate={{ scale: 1, opacity: 1 }}
-                      transition={{ duration: 0.35, ease: EASE, delay: 0.38 }}
-                    />
-                    <span className="log-timeline-rule" aria-hidden="true" />
-                    <motion.span
-                      className="log-timeline-marker log-timeline-marker--current"
-                      aria-hidden="true"
-                      initial={{ scale: 0.6, opacity: 0 }}
-                      animate={{ scale: 1, opacity: 1 }}
-                      transition={{ duration: 0.4, ease: EASE, delay: 0.46 }}
-                    />
-                  </div>
-                  <div className="log-timeline-labels">
-                    <span>v2.3</span>
-                    <span>v2.4</span>
-                    <span className="log-timeline-current">
-                      v2.5 <em>CURRENT</em>
-                    </span>
-                  </div>
-                </motion.div>
 
-                <motion.div className="log-change" variants={storyItem}>
-                  <p className="log-change-eyebrow">DATA RETENTION</p>
-                  <p className="log-change-value">
-                    <span>12 months</span>
-                    <ArrowRight size={14} aria-hidden="true" />
-                    <motion.span
-                      initial={{ opacity: 0, y: 6 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      transition={{ duration: 0.4, ease: EASE, delay: 0.52 }}
-                    >
-                      24 months
-                    </motion.span>
-                  </p>
-                  <div className="log-change-status">
-                    <span>LATEST CHANGE</span>
+                <motion.div
+                  className="log-status-strip"
+                  variants={storyItem}
+                  aria-label="Session security status"
+                >
+                  <span className="log-terminal" aria-hidden="true">
+                    <span className="log-terminal-prompt">&gt;_</span>
+                    <span className="log-terminal-cursor" />
+                  </span>
+                  <span className="log-status-divider" aria-hidden="true" />
+                  <span className="log-status-label">SECURE SESSION</span>
+                  <span className="log-status-divider" aria-hidden="true" />
+                  <span className="log-status-live">
                     <span className="log-status-dot" aria-hidden="true" />
-                  </div>
-                  <p className="log-change-note">
-                    Retention period updated from 12 months to 24 months.
-                  </p>
-                </motion.div>
-
-                <motion.div
-                  className="log-features"
-                  variants={storyItem}
-                  aria-label="Highlights"
-                >
-                  <div className="log-feature">
-                    <History size={14} aria-hidden="true" />
-                    <span>Policy history</span>
-                  </div>
-                  <span className="log-feature-divider" aria-hidden="true" />
-                  <div className="log-feature">
-                    <TrendingUp size={14} aria-hidden="true" />
-                    <span>Impact assessment</span>
-                  </div>
-                  <span className="log-feature-divider" aria-hidden="true" />
-                  <div className="log-feature">
-                    <FileText size={14} aria-hidden="true" />
-                    <span>Audit history</span>
-                  </div>
+                    ENCRYPTION ACTIVE
+                  </span>
+                  <span className="log-status-divider" aria-hidden="true" />
+                  <svg
+                    className="log-signal"
+                    viewBox="0 0 118 24"
+                    preserveAspectRatio="none"
+                    focusable="false"
+                    aria-hidden="true"
+                  >
+                    <polyline points="0,15 12,15 20,9 28,19 38,4 48,15 60,15 68,10 76,17 86,6 96,15 118,15" />
+                  </svg>
                 </motion.div>
               </motion.section>
-
-              <span className="log-column-divider" aria-hidden="true" />
 
               <motion.section
                 className="log-right"
@@ -256,7 +245,7 @@ export function LoginPage() {
               >
                 <div className="log-form-wrap">
                   <motion.p className="log-panel-eyebrow" variants={panelItem}>
-                    YOUR WORKSPACE
+                    AUTHENTICATED WORKSPACE
                   </motion.p>
                   <motion.h2
                     id="log-panel-title"
@@ -358,13 +347,14 @@ export function LoginPage() {
 
                     <button
                       type="submit"
-                      className="log-submit"
+                      className="log-submit ix-btn ix-lift ix-sweep"
                       disabled={isSubmitting}
                       aria-busy={isSubmitting || undefined}
                     >
+                      {isSubmitting ? <span className="ix-spinner" aria-hidden="true" /> : null}
                       <span>{isSubmitting ? 'Signing in...' : 'Sign in'}</span>
                       {isSubmitting ? null : (
-                        <ArrowRight size={16} aria-hidden="true" className="log-submit-arrow" />
+                        <ArrowRight size={16} aria-hidden="true" className="log-submit-arrow ix-arrow" />
                       )}
                     </button>
 
@@ -373,6 +363,10 @@ export function LoginPage() {
                       <Link to={ROUTES.register}>Create an account</Link>
                     </p>
                   </motion.form>
+
+                  <p className="log-session-footer">
+                    Protected session · Policy intelligence platform
+                  </p>
                 </div>
               </motion.section>
             </div>

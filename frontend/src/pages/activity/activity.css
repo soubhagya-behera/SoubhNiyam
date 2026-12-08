@@ -10,7 +10,9 @@
  * The redesign palette: true near-black page ground, midnight-blue card
  * surfaces and hairlines, blue-grey secondary text, and the unchanged
  * electric green / mint accents. Green stays a highlight colour here, not
- * a tint on the page itself.
+ * a tint on the page itself. Typography uses the same type-* classes and
+ * explicit font-body/weight utilities as Privacy, so no element-level
+ * colour or weight overrides are needed.
  */
 .activity-page {
   /* ---- Surfaces ---------------------------------------------------- */
@@ -27,15 +29,14 @@
   --color-line: #1b2b42;
   --color-line-strong: #2a3d5f;
 
-  /* ---- Text: near-white headings, neutral grey body/metadata -------- */
-  /* Muted metadata greys are derived from the body colour #d0d8d4 with the
-     green hue removed — cool blue-neutrals, never green-tinted — and all
-     stay >= 4.5:1 on the card background so metadata remains readable. */
+  /* ---- Text: near-white headings, cool grey body, blue-grey muted -- */
+  /* Identical to the Privacy Profile scope: headings, body, metadata and
+     muted greys all resolve to the same values on both pages. */
   --color-ink: #f4fff8;
   --color-ink-secondary: #d0d8d4;
-  --color-ink-muted: #a2a8ab;
-  --color-ink-faint: #979da0;
-  --color-ink-ghost: #8c9295;
+  --color-ink-muted: #91a39a;
+  --color-ink-faint: #8b97a3;
+  --color-ink-ghost: #83909b;
 
   /* ---- Accents: page-scoped so the page never reads the global theme --
      This page ships ahead of the global palette change; the accent family
@@ -66,35 +67,29 @@
 }
 
 /**
- * Ordinary descriptive text: body-bright, matching the approved Privacy
- * Profile page.
- *
- * The shared `PageHeader`, `Section`, `EmptyState` and `HelperNote` render
- * their paragraphs with `text-ink-muted`, and the event rows add resource
- * subtitles ("Your account", "Tracked policy", concept detail lines) with
- * the same class. On this page every such paragraph lifts to the body
- * token, so no descriptive text renders in a green-tinted grey. Green
- * stays reserved for the page label, icons and interactive highlights.
+ * Rows revealed by "See more" fade and settle into place. Only rows beyond
+ * the initial five carry this class, so expansion animates the new content
+ * without replaying the already-visible cards. Reduced motion disables it.
  */
-.activity-page p.text-ink-muted {
-  color: var(--color-ink-secondary);
+.activity-page .activity-row-reveal {
+  animation: activity-row-reveal 240ms var(--ease-standard) both;
 }
 
-/**
- * Timestamps: the feed's <time> elements read as body text here rather
- * than in the ghost grey.
- */
-.activity-page time {
-  color: var(--color-ink-secondary);
+@keyframes activity-row-reveal {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
 }
 
-/**
- * Section headings: Privacy Profile renders its section h2 semibold;
- * the shared `Section` defaults to the display face's light weight.
- * Match it here so the heading hierarchy reads the same on both pages.
- */
-.activity-page section > div > div > h2 {
-  font-weight: 600;
+@media (prefers-reduced-motion: reduce) {
+  .activity-page .activity-row-reveal {
+    animation: none;
+  }
 }
 
 /**
@@ -124,16 +119,22 @@
   color: var(--color-negative);
 }
 
-.activity-page [class*='border-negative/30'] {
-  border-color: color-mix(in oklab, var(--color-negative) 30%, transparent);
-}
-
 .activity-page [class*='border-negative/40'] {
   border-color: color-mix(in oklab, var(--color-negative) 40%, transparent);
 }
 
-.activity-page [class*='bg-negative/10'] {
-  background-color: color-mix(in oklab, var(--color-negative) 10%, transparent);
+/**
+ * Compatibility with the global stylesheet on main, which predates both
+ * --color-hover and the semantic red ErrorState: keep the See more hover
+ * and empty-state description at the approved values without changing
+ * shared components used by other routes.
+ */
+.activity-page .hover\:bg-hover:hover {
+  background-color: var(--color-hover);
+}
+
+.activity-page p.type-body.text-ink-muted {
+  color: var(--color-ink-secondary);
 }
 
 /**
