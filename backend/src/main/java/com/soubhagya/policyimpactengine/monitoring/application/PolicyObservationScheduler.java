@@ -8,6 +8,7 @@ import java.util.NoSuchElementException;
 import java.util.UUID;
 
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
@@ -72,6 +73,8 @@ import com.soubhagya.policyimpactengine.policy.domain.PolicyStatus;
  * observation flow) never aborts the remaining due policies.
  */
 @Service
+@ConditionalOnProperty(name = "monitoring.scheduler.enabled", havingValue = "true",
+		matchIfMissing = true)
 public class PolicyObservationScheduler {
 
 	private final PolicyRepository policyRepository;
