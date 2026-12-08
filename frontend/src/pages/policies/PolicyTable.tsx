@@ -1,66 +1,70 @@
 import { Link } from 'react-router-dom'
+import { MonitoringStatus } from '../../components/policy/MonitoringStatus'
 import { StatusChip } from '../../components/ui/StatusChip'
 import { displayUrl, formatDateTime, statusLabel } from '../../lib/format'
 import { policyDetailPath } from '../../app/routes'
 import type { Policy } from '../../api/types'
+import type { PolicyOverviewState } from '../../hooks/usePolicyOverview'
+import './policyDirectory.css'
 
 /**
- * Desktop table view of the policy list.
- *
- * Uses a real `<table>` so column relationships are conveyed structurally.
- * URLs are truncated with CSS rather than by rewriting the link, so the full
- * address remains available to assistive tech and on hover.
+ * Desktop directory table. A real `<table>` keeps the column relationships
+ * structural; full URLs stay in `title` while CSS truncates the display text.
+ * Monitoring facts come from the overview map fetched once by the page.
  */
-export function PolicyTable({ policies }: { policies: Policy[] }) {
+export function PolicyTable({
+  policies,
+  overviewMap,
+}: {
+  policies: Policy[]
+  overviewMap: Record<string, PolicyOverviewState>
+}) {
   return (
-    <table className="w-full table-fixed border-collapse text-left">
+    <table className="pol-table">
       <caption className="sr-only">
-        Tracked policy documents with status and last update time
+        Tracked policy documents with status, monitoring state and last update
+        time
       </caption>
       <thead>
-        <tr className="border-y border-line">
-          <th scope="col" className="type-label py-4 pr-6 font-normal text-ink-faint lg:py-3">
-            Policy
-          </th>
-          <th scope="col" className="type-label w-[28%] py-4 pr-6 font-normal text-ink-faint lg:py-3">
-            Status
-          </th>
-          <th scope="col" className="type-label w-[22%] py-4 font-normal text-ink-faint lg:py-3">
-            Updated
-          </th>
+        <tr>
+          <th scope="col">Policy</th>
+          <th scope="col">Status</th>
+          <th scope="col">Monitoring</th>
+          <th scope="col">Updated</th>
         </tr>
       </thead>
       <tbody>
         {policies.map((policy) => (
-          <tr key={policy.id} className="border-b border-line">
-            <td className="py-5 pr-6 align-top lg:py-3.5">
+          <tr key={policy.id}>
+            <td>
               <Link
                 to={policyDetailPath(policy.id)}
-                className="block transition-colors duration-150 ease-standard hover:text-accent-soft"
+                className="pol-table-name"
               >
-                <span className="block truncate font-body text-base text-ink">
-                  {policy.name}
-                </span>
-                <span
-                  className="mt-1 block truncate font-body text-sm text-ink-ghost"
-                  title={policy.url}
-                >
-                  {displayUrl(policy.url)}
-                </span>
+                {policy.name}
               </Link>
+              <span className="pol-table-url" title={policy.url}>
+                {displayUrl(policy.url)}
+              </span>
             </td>
-            <td className="py-5 pr-6 align-top lg:py-3.5">
+            <td>
               <StatusChip
                 label={statusLabel(policy.status)}
                 tone={policy.status === 'ACTIVE' ? 'positive' : 'neutral'}
+                className="pol-chip"
               />
             </td>
-            <td className="py-5 align-top lg:py-3.5">
-              <span className="font-body text-sm text-ink-muted">
-                <time dateTime={policy.updatedAt}>
-                  {formatDateTime(policy.updatedAt)}
-                </time>
-              </span>
+            <td>
+              <MonitoringStatus
+                state={overviewMap[policy.id]}
+                stacked
+                className="pol-monitor"
+              />
+            </td>
+            <td>
+              <time className="pol-table-date" dateTime={policy.updatedAt}>
+                {formatDateTime(policy.updatedAt)}
+              </time>
             </td>
           </tr>
         ))}
