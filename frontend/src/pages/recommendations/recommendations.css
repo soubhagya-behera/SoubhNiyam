@@ -1,0 +1,79 @@
+/**
+ * Recommendations pages — scoped visual language matching Privacy Profile.
+ *
+ * The pages re-declare the approved palette locally, so every colour utility
+ * used by the listing, the detail view and the shared components renders in
+ * the same near-black / midnight-blue / emerald system without changing the
+ * global tokens other routes still use.
+ */
+.recommendations-page {
+  --color-base: #050505;
+  --color-surface: #080d12;
+  --color-raised: #0b1118;
+  --color-panel: #0b132b;
+  --color-hover: #101a2b;
+  --color-input: #080d12;
+
+  --color-line: #1b2b42;
+  --color-line-strong: #2a3d5f;
+
+  --color-ink: #f4fff8;
+  --color-ink-secondary: #d0d8d4;
+  --color-ink-muted: #91a39a;
+  --color-ink-faint: #8b97a3;
+  --color-ink-ghost: #83909b;
+
+  --color-accent: #39ff88;
+  --color-accent-soft: #a7f3c5;
+  --color-accent-mid: #6ef7b1;
+  --color-info-soft: #a7f3c5;
+  --color-negative: #ff5f7e;
+
+  background-color: #050505;
+  min-height: calc(100vh - 4rem);
+  min-height: calc(100dvh - 4rem);
+}
+
+@media (min-width: 768px) and (max-width: 1023.98px) {
+  .recommendations-page {
+    min-height: calc(100vh - 5rem);
+    min-height: calc(100dvh - 5rem);
+  }
+}
+
+.recommendations-page :focus-visible {
+  outline-color: var(--color-accent);
+}
+
+.recommendations-page ::selection {
+  background-color: var(--color-accent);
+  color: var(--color-base);
+}
+
+.recommendations-page .text-negative {
+  color: var(--color-negative);
+}
+
+.recommendations-page [class*='border-negative/40'] {
+  border-color: color-mix(in oklab, var(--color-negative) 40%, transparent);
+}
+
+.recommendations-page .bg-input {
+  background-color: var(--color-input);
+}
+
+.recommendations-page .hover\:bg-hover:hover {
+  background-color: var(--color-hover);
+}
+
+.recommendations-page div[role='alert'] {
+  border-color: color-mix(in oklab, var(--color-negative) 40%, transparent);
+}
+
+.recommendations-page div[role='alert'] > p.type-subheading {
+  color: var(--color-negative);
+}
+
+.recommendations-page p.type-body.text-ink-muted {
+  color: var(--color-ink-secondary);
+}
