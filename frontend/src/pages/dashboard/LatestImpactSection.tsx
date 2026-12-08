@@ -1,5 +1,6 @@
-import { EmptyState, ErrorState, SkeletonRows } from '../../components/ui/AsyncState'
-import { Section } from '../../components/ui/Layout'
+import { Link } from 'react-router-dom'
+import { ErrorState, SkeletonRows } from '../../components/ui/AsyncState'
+import { ROUTES } from '../../app/routes'
 import {
   bandColor,
   bandDescription,
@@ -8,12 +9,9 @@ import {
 } from '../../lib/format'
 import type { AsyncState } from '../../hooks/useAsyncData'
 import type { ImpactSummary } from '../../api/types'
+import './dashboard.css'
 
-/**
- * Most recent impact assessment, rendered from
- * `GET /api/v1/me/impact-summary`. A summary with no assessments yet is a
- * genuine empty state, not a failure.
- */
+/** Latest recorded assessment, with a link through to the full history. */
 export function LatestImpactSection({
   state,
 }: {
@@ -22,51 +20,47 @@ export function LatestImpactSection({
   const latest = state.data?.latest ?? null
 
   return (
-    <Section
-      title="Latest impact"
-      description="Your most recent privacy impact assessment."
-    >
+    <section className="ov-section" aria-label="Latest impact">
+      <div className="ov-section-head">
+        <h2 className="type-subheading">Latest impact</h2>
+        <Link className="ov-link" to={ROUTES.assessments}>
+          View assessments
+        </Link>
+      </div>
       {state.isInitialLoading ? <SkeletonRows rows={1} /> : null}
-
       {state.status === 'error' && state.errorMessage ? (
         <ErrorState message={state.errorMessage} onRetry={state.reload} />
       ) : null}
-
       {latest ? (
-        <div className="border-y border-line py-8 lg:py-6">
-          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-            <div>
-              <p
-                className={`type-section ${bandColor(latest.aggregateBand)}`}
-              >
-                {bandLabel(latest.aggregateBand)}
-              </p>
-              <p className="mt-3 font-body text-base text-ink-muted">
+        <ul className="ov-rows">
+          <li className="ov-row">
+            <div className="ov-row-main">
+              <span className={`ov-row-title ${bandColor(latest.aggregateBand)}`}>
+                {bandLabel(latest.aggregateBand)} impact
+              </span>
+              <span className="ov-row-meta">
                 {bandDescription(latest.aggregateBand)}
-              </p>
+              </span>
+              <span className="ov-row-meta">
+                v{latest.previousVersionNumber} → v{latest.versionNumber} ·{' '}
+                {formatRelativeTime(latest.createdAt)}
+              </span>
             </div>
-            <div className="sm:text-right">
-              <p className="type-section tabular-nums text-ink">
-                {latest.aggregateScore}
-              </p>
-              <p className="type-label mt-3 text-ink-faint">
-                Aggregate score
-              </p>
+            <div className="ov-row-side">
+              <span className="ov-score">
+                <strong className="tabular-nums">{latest.aggregateScore}</strong>
+                <span>/ 100</span>
+              </span>
             </div>
-          </div>
-          <p className="mt-6 font-body text-sm text-ink-ghost">
-            Version {latest.previousVersionNumber} → {latest.versionNumber} ·{' '}
-            {formatRelativeTime(latest.createdAt)}
-          </p>
-        </div>
+          </li>
+        </ul>
       ) : null}
-
       {state.status === 'success' && !latest ? (
-        <EmptyState
-          title="No assessments yet"
-          description="Once a tracked policy is checked and changes, its privacy impact is assessed and summarised here."
-        />
+        <p className="ov-empty-note">
+          No assessments yet. Once a tracked policy changes, its recorded impact
+          appears here.
+        </p>
       ) : null}
-    </Section>
+    </section>
   )
 }
