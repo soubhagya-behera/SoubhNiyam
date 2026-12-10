@@ -170,7 +170,7 @@ function OutlineButton({
       aria-busy={isLoading || undefined}
       disabled={disabled ?? isLoading}
       className={cn(
-        'inline-flex min-h-11 items-center justify-center gap-2.5 rounded-[10px] border px-6 py-3.5',
+        'ix-btn ix-secondary ix-lift inline-flex min-h-11 items-center justify-center gap-2.5 rounded-[10px] border px-6 py-3.5',
         'font-body text-control leading-6 tracking-[0.01em]',
         'transition-colors duration-150 ease-standard',
         'disabled:cursor-not-allowed disabled:opacity-50',

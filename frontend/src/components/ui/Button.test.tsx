@@ -13,17 +13,18 @@ afterEach(() => {
  * dark page. Root cause was a Tailwind v4 token collision: the shared
  * base used `text-base`, which this theme resolves to `--color-base`
  * (#0d0d0d, the page background) — not a font size — and that rule wins
- * over `text-accent-soft` in the compiled cascade. The base must size
+ * over the variant colour token in the compiled cascade. The base must size
  * text via `text-control` so each variant's colour token wins.
  */
 describe('Button label visibility', () => {
-  it('renders the danger Archive label with the accent colour, not the base colour', () => {
+  it('renders the danger Archive label with the semantic negative colour, not the base colour', () => {
     render(<Button variant="danger">Archive</Button>)
 
     const button = screen.getByRole('button', { name: 'Archive' })
     const classes = (button.getAttribute('class') ?? '').split(/\s+/)
 
-    expect(classes).toContain('text-accent-soft')
+    expect(classes).toContain('text-negative')
+    expect(classes).toContain('border')
     expect(classes).toContain('text-control')
     expect(classes).not.toContain('text-base')
   })

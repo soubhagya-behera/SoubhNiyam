@@ -27,26 +27,26 @@ export function AppNavigation() {
   return (
     <header className="sticky top-0 z-50 border-b border-line bg-base/95 backdrop-blur-sm">
       <div className="shell-frame">
-        <div className="flex h-16 items-center justify-between gap-4 md:h-20 lg:h-16">
+        <div className="flex h-16 items-center justify-between gap-3 md:h-20 lg:h-16 xl:gap-4">
           <Link
             to={ROUTES.app}
-            className="flex min-h-11 items-center"
+            className="ix-link flex min-h-11 shrink-0 items-center"
             aria-label="SoubhNiyam — Overview"
           >
             <BrandMark />
           </Link>
 
           {/* Desktop navigation */}
-          <nav aria-label="Primary" className="hidden items-center gap-1 lg:flex">
+          <nav aria-label="Primary" className="hidden items-center gap-0 lg:flex xl:gap-1">
             {PRIMARY_NAV.map((item) => (
               <NavLinkItem key={item.to} {...item} />
             ))}
           </nav>
 
-          <div className="hidden items-center gap-6 lg:flex">
+          <div className="hidden shrink-0 items-center gap-3 lg:flex xl:gap-4">
             {email ? (
               <span
-                className="max-w-[220px] truncate font-body text-base text-ink-muted"
+                className="hidden max-w-[140px] truncate font-body text-base text-ink-muted xl:inline"
                 title={email}
               >
                 {email}
@@ -55,7 +55,7 @@ export function AppNavigation() {
             <button
               type="button"
               onClick={() => void signOut()}
-              className="inline-flex min-h-11 items-center border border-line-strong px-4 font-body text-base text-ink transition-colors duration-150 ease-standard hover:border-ink hover:bg-surface"
+              className="ix-btn ix-lift inline-flex min-h-11 items-center border border-line-strong px-4 font-body text-base text-ink transition-colors duration-150 ease-standard hover:border-ink hover:bg-surface lg:px-3 xl:px-4"
             >
               Logout
             </button>
@@ -102,7 +102,7 @@ export function AppNavigation() {
                 close()
                 void signOut()
               }}
-              className="inline-flex min-h-11 w-full items-center justify-center border border-line-strong font-body text-base text-ink transition-colors duration-150 ease-standard hover:border-ink"
+              className="ix-btn ix-lift inline-flex min-h-11 w-full items-center justify-center border border-line-strong font-body text-base text-ink transition-colors duration-150 ease-standard hover:border-ink"
             >
               Logout
             </button>

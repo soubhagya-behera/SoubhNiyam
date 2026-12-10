@@ -60,13 +60,16 @@ export function EmptyState({
   return (
     <div className="border-y border-line py-12 lg:py-8">
       <p className="type-subheading text-ink">{title}</p>
-      <p className="type-body mt-2 max-w-prose text-ink-muted">{description}</p>
+      <p className="type-body mt-2 max-w-prose text-ink-secondary">{description}</p>
       {action ? <div className="mt-6">{action}</div> : null}
     </div>
   )
 }
 
-/** Failure state with an optional retry. Errors are never shown as empty. */
+/**
+ * Failure state with an optional retry. Errors are never shown as empty,
+ * and the approved error treatment is semantic red.
+ */
 export function ErrorState({
   title = 'Something went wrong',
   message,
@@ -79,9 +82,9 @@ export function ErrorState({
   return (
     <div
       role="alert"
-      className="border border-accent-soft/40 bg-surface px-5 py-6"
+      className="border border-negative/40 bg-surface px-5 py-6"
     >
-      <p className="type-subheading text-accent-soft">{title}</p>
+      <p className="type-subheading text-negative">{title}</p>
       <p className="type-body mt-2 text-ink-secondary">{message}</p>
       {onRetry ? (
         <Button

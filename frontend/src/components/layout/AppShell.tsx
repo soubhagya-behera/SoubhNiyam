@@ -50,30 +50,25 @@ export function SiteFooter() {
 
           <nav aria-label="Footer">
             <ul className="flex flex-wrap gap-x-8 gap-y-3">
-              <li>
-                <Link
-                  to={ROUTES.policies}
-                  className="inline-flex min-h-11 items-center font-body text-sm text-ink-muted transition-colors duration-150 ease-standard hover:text-ink"
-                >
-                  Policies
-                </Link>
-              </li>
-              <li>
-                <Link
-                  to={ROUTES.privacy}
-                  className="inline-flex min-h-11 items-center font-body text-sm text-ink-muted transition-colors duration-150 ease-standard hover:text-ink"
-                >
-                  Privacy Profile
-                </Link>
-              </li>
-              <li>
-                <Link
-                  to={ROUTES.activity}
-                  className="inline-flex min-h-11 items-center font-body text-sm text-ink-muted transition-colors duration-150 ease-standard hover:text-ink"
-                >
-                  Activity
-                </Link>
-              </li>
+              {(
+                [
+                  { to: ROUTES.app, label: 'Overview' },
+                  { to: ROUTES.policies, label: 'Policies' },
+                  { to: ROUTES.assessments, label: 'Assessments' },
+                  { to: ROUTES.recommendations, label: 'Recommendations' },
+                  { to: ROUTES.privacy, label: 'Privacy Profile' },
+                  { to: ROUTES.activity, label: 'Activity' },
+                ] as const
+              ).map((item) => (
+                <li key={item.to}>
+                  <Link
+                    to={item.to}
+                    className="ix-link inline-flex min-h-11 items-center font-body text-sm text-ink-muted transition-colors duration-150 ease-standard hover:text-ink"
+                  >
+                    {item.label}
+                  </Link>
+                </li>
+              ))}
             </ul>
           </nav>
         </div>
