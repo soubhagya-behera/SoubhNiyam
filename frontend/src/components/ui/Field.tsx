@@ -43,11 +43,11 @@ export function Field({
       <input
         id={inputId}
         className={cn(
-          'min-h-11 w-full border bg-transparent px-4 py-3',
+          'min-h-11 w-full rounded-[10px] border bg-input px-4 py-3',
           'font-body text-base text-ink placeholder:text-ink-ghost',
           'transition-colors duration-150 ease-standard',
-          'focus:border-accent-soft focus:outline-none',
-          errorMessage ? 'border-accent-soft' : 'border-line-strong',
+          'focus:border-accent focus:outline-none',
+          errorMessage ? 'border-negative' : 'border-line-strong',
           className,
         )}
         aria-invalid={errorMessage ? true : undefined}
@@ -62,7 +62,7 @@ export function Field({
       ) : null}
 
       {errorMessage ? (
-        <p id={errorId} className="font-body text-sm text-accent-soft">
+        <p id={errorId} className="font-body text-sm text-negative">
           {errorMessage}
         </p>
       ) : null}

@@ -1,4 +1,6 @@
-/** Privacy profile page — scoped visual refresh.
+/**
+ * Privacy profile page — scoped visual refresh.
+ *
  * Same mechanism as the approved Activity page: Tailwind v4 colour
  * utilities compile to `var(--color-*)` references, so re-declaring the
  * palette custom properties on `.privacy-page` re-skins this page (and
@@ -33,8 +35,14 @@
   --color-ink-faint: #8b97a3;
   --color-ink-ghost: #83909b;
 
-  /* ---- Accents (#39FF88 electric green, #A7F3C5 mint) are already the shared
-     tokens and are used as-is — selectively, for highlights only. */
+  /* ---- Accents: page-scoped so the page never reads the global theme --
+     This page ships ahead of the global palette change; the accent family
+     and the semantic error hue are re-declared here, exactly like the
+     surface and text tokens above, so every accent/negative utility inside
+     this page — including the shared components rendered within it —
+     resolves to the approved values. Other pages keep the global tokens.
+     (#39FF88 electric green, #A7F3C5 mint) stay highlights only, never a
+     tint on the page itself. */
   --color-accent: #39ff88;
   --color-accent-soft: #a7f3c5;
   --color-negative: #ff5f7e;
@@ -76,4 +84,61 @@
 
 .privacy-page .sensitivity-step-empty {
   background-color: #1c2b25;
+}
+
+/**
+ * Approved focus ring and text selection for this page. The global
+ * stylesheet still themes both from the shared accent tokens; scoped to
+ * the page they resolve to the approved electric green, and selected text
+ * flips to the page ground colour for readability on the bright green.
+ */
+.privacy-page :focus-visible {
+  outline-color: var(--color-accent);
+}
+
+.privacy-page ::selection {
+  background-color: var(--color-accent);
+  color: var(--color-base);
+}
+
+/**
+ * Semantic error styling. Tailwind v4 only generates colour utilities for
+ * tokens declared in the global @theme block, and at the time this page
+ * ships the shared stylesheet has no --color-negative token yet, so the
+ * negative-* utility classes on this page resolve to nothing. The markup
+ * keeps using them; these page-scoped rules give them the approved values
+ * and start tracking the global tokens once they exist.
+ */
+.privacy-page .text-negative {
+  color: var(--color-negative);
+}
+
+.privacy-page [class*='border-negative/40'] {
+  border-color: color-mix(in oklab, var(--color-negative) 40%, transparent);
+}
+
+/**
+ * Utility classes for tokens the global theme does not declare yet
+ * (--color-input, --color-hover): Tailwind generates no bg-input or
+ * bg-hover utilities at the time this page ships, so the select field
+ * and the quiet button hover would lose their backgrounds.
+ */
+.privacy-page .bg-input {
+  background-color: var(--color-input);
+}
+
+.privacy-page .hover\:bg-hover:hover {
+  background-color: var(--color-hover);
+}
+
+/**
+ * The shared ErrorState still themes errors from the mint accent; on this
+ * page the approved error treatment is semantic red.
+ */
+.privacy-page div[role='alert'] {
+  border-color: color-mix(in oklab, var(--color-negative) 40%, transparent);
+}
+
+.privacy-page div[role='alert'] > p.type-subheading {
+  color: var(--color-negative);
 }

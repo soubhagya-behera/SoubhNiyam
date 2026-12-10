@@ -1,9 +1,11 @@
 /**
- * Shared interaction primitives used by the authentication scenes.
+ * SoubhNiyam shared interaction system.
  *
- * Only transform, opacity and box-shadow carry the motion. The rules live in
- * the components layer so page-specific utilities keep their precedence, and
- * all animation is switched off for reduced-motion users.
+ * Small, purpose-driven motion for controls and genuinely interactive
+ * surfaces. All rules live in the components layer so page-specific Tailwind
+ * utilities keep overriding colours where they already do. Transform and
+ * opacity carry the motion; nothing here animates layout, blurs the page, or
+ * runs a continuous loop on a control.
  */
 @layer components {
   :root {
@@ -11,8 +13,6 @@
     --ix-duration-emphasis: 240ms;
     --ix-ease: var(--ease-standard);
     --ix-lift: -2px;
-    --ix-ink: #f4fff8;
-    --ix-accent-soft: #a7f3c5;
   }
 
   .ix-btn {
@@ -20,13 +20,13 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    transition-property: transform, box-shadow;
-    transition-duration: var(--ix-duration) var(--ix-duration-emphasis);
+    transition-property: transform, box-shadow, border-color, background-color, color;
+    transition-duration: var(--ix-duration);
     transition-timing-function: var(--ix-ease);
   }
 
   .ix-btn:focus-visible {
-    outline: 2px solid var(--ix-accent-soft);
+    outline: 2px solid var(--color-accent-soft);
     outline-offset: 3px;
   }
 
@@ -62,7 +62,7 @@
     background: linear-gradient(
       105deg,
       transparent 30%,
-      color-mix(in oklab, var(--ix-ink) 22%, transparent) 48%,
+      color-mix(in oklab, var(--color-ink) 22%, transparent) 48%,
       transparent 66%
     );
     transform: translateX(-120%);
@@ -87,6 +87,47 @@
   .ix-sweep:hover:not(:disabled)::after,
   .ix-sweep:focus-visible::after {
     animation: ix-sweep 720ms var(--ix-ease) 1;
+  }
+
+  .ix-primary {
+    border-color: var(--color-accent);
+    background-color: var(--color-accent);
+    color: var(--color-base);
+    box-shadow: inset 0 1px 0 color-mix(in oklab, var(--color-accent-soft) 35%, transparent);
+  }
+
+  .ix-primary:hover:not(:disabled) {
+    border-color: var(--color-accent-mid);
+    background-color: var(--color-accent-mid);
+    box-shadow:
+      inset 0 1px 0 color-mix(in oklab, var(--color-accent-soft) 45%, transparent),
+      0 0 0 1px color-mix(in oklab, var(--color-accent-soft) 22%, transparent),
+      0 10px 26px -16px color-mix(in oklab, var(--color-accent) 70%, transparent);
+  }
+
+  .ix-primary:active:not(:disabled) {
+    border-color: var(--color-positive);
+    background-color: var(--color-positive);
+    box-shadow: inset 0 1px 0 color-mix(in oklab, var(--color-accent-soft) 25%, transparent);
+  }
+
+  .ix-secondary {
+    border-color: var(--color-line-strong);
+    background-color: transparent;
+    color: var(--color-ink);
+  }
+
+  .ix-secondary:hover:not(:disabled) {
+    border-color: color-mix(in oklab, var(--color-accent-soft) 55%, var(--color-line-strong));
+    background-color: color-mix(in oklab, var(--color-accent) 6%, transparent);
+    box-shadow:
+      0 0 0 1px color-mix(in oklab, var(--color-accent) 10%, transparent),
+      0 8px 20px -18px color-mix(in oklab, var(--color-accent) 60%, transparent);
+  }
+
+  .ix-ghost:hover:not(:disabled),
+  .ix-danger:hover:not(:disabled) {
+    background-color: var(--color-hover);
   }
 
   .ix-arrow {
@@ -142,13 +183,51 @@
   }
 
   .ix-link:focus-visible {
-    outline: 2px solid var(--ix-accent-soft);
+    outline: 2px solid var(--color-accent-soft);
+    outline-offset: 3px;
+  }
+
+  .ix-nav {
+    transition: color var(--ix-duration) var(--ix-ease);
+  }
+
+  .ix-nav:focus-visible {
+    outline: 2px solid var(--color-accent-soft);
+    outline-offset: 2px;
+  }
+
+  .ix-nav .ix-nav-icon {
+    transition: transform var(--ix-duration-emphasis) var(--ix-ease);
+  }
+
+  .ix-nav:hover .ix-nav-icon {
+    transform: translateX(2px);
+  }
+
+  .ix-card {
+    transition-property: transform, border-color, background-color, box-shadow;
+    transition-duration: var(--ix-duration);
+    transition-timing-function: var(--ix-ease);
+  }
+
+  .ix-card:hover {
+    transform: translateY(var(--ix-lift));
+    border-color: var(--color-line-strong);
+    box-shadow:
+      0 0 0 1px color-mix(in oklab, var(--color-accent-soft) 18%, transparent),
+      0 14px 30px -26px rgb(0 0 0 / 95%);
+  }
+
+  .ix-card:focus-visible {
+    outline: 2px solid var(--color-accent-soft);
     outline-offset: 3px;
   }
 
   @media (prefers-reduced-motion: reduce) {
     .ix-lift:hover:not(:disabled),
-    .ix-lift:active:not(:disabled) {
+    .ix-lift:active:not(:disabled),
+    .ix-nav:hover .ix-nav-icon,
+    .ix-card:hover {
       transform: none;
     }
 

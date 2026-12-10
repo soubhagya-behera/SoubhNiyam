@@ -18,12 +18,12 @@ export function PageHeader({
 }) {
   return (
     <header className="border-b border-line pb-10 lg:pb-8">
-      <p className="type-label text-accent-soft">{label}</p>
+      <p className="type-label text-accent">{label}</p>
       <div className="mt-5 flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
         <div className="max-w-3xl">
           <h1 className="type-section text-ink">{title}</h1>
           {description ? (
-            <p className="type-body mt-5 max-w-prose text-ink-muted">
+            <p className="type-body mt-5 max-w-prose text-ink-secondary">
               {description}
             </p>
           ) : null}
@@ -39,6 +39,8 @@ export function PageHeader({
 /**
  * Bordered content section. `divider` adds the hairline above the section so
  * stacked sections read as an editorial column rather than stacked cards.
+ * Section headings render semibold so the hierarchy matches the approved
+ * Privacy Profile page.
  */
 export function Section({
   title,
@@ -57,9 +59,9 @@ export function Section({
     <section className={cn('py-10 lg:py-7', className)}>
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div>
-          <h2 className="type-subheading text-ink">{title}</h2>
+          <h2 className="type-subheading font-semibold text-ink">{title}</h2>
           {description ? (
-            <p className="type-body mt-2 max-w-prose text-ink-muted">
+            <p className="type-body mt-2 max-w-prose text-ink-secondary">
               {description}
             </p>
           ) : null}

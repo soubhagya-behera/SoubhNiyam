@@ -8,7 +8,7 @@ export interface StatusChipProps {
   label: string
   /** Tailwind text colour class from the token set. */
   tone?: 'neutral' | 'positive' | 'accent' | 'info'
-  className?: string
+  className?: string | undefined
 }
 
 const TONE_CLASSES: Record<NonNullable<StatusChipProps['tone']>, string> = {
@@ -33,7 +33,7 @@ export function StatusChip({
   return (
     <span
       className={cn(
-        'inline-flex items-center gap-2 border px-2.5 py-1',
+        'inline-flex items-center gap-2 rounded-lg border px-2.5 py-1',
         'font-body text-xs uppercase tracking-[0.08em]',
         TONE_CLASSES[tone],
         className,

@@ -10,26 +10,35 @@
 
 @theme {
   /* ---- Foundation -------------------------------------------------- */
-  /* Near-black foundation. #0D0D0D is the observed page background. */
-  --color-base: #0d0d0d;
-  --color-surface: #141414;
-  --color-raised: #1c1c1c;
-  /* Hairline rules: observed border colour. Restrained, never heavy. */
-  --color-line: #272727;
-  --color-line-strong: #3a3a3a;
+  /* The approved product palette, measured from the redesigned Privacy
+     Profile and Activity pages: a true near-black page ground with
+     midnight-blue card surfaces and hairlines. Every page, panel, and
+     shared component now resolves to these same tokens, so the whole
+     application reads as one product. */
+  --color-base: #050505;
+  --color-surface: #080d12;
+  --color-raised: #0b1118;
+  --color-panel: #0b132b;
+  --color-hover: #101a2b;
+  --color-input: #080d12;
+
+  /* Hairline rules: dark midnight blue, never greenish. */
+  --color-line: #1b2b42;
+  --color-line-strong: #2a3d5f;
 
   /* ---- Text ------------------------------------------------------- */
-  --color-ink: #ffffff;
-  --color-ink-secondary: #e3e3e3;
-  --color-ink-muted: #b3b3b3;
-  --color-ink-faint: #8f8f8f;
-  --color-ink-ghost: #6b6b6b;
+  /* Near-white headings, cool grey body, blue-grey metadata. Muted greys
+     stay >= 4.5:1 on the card background so secondary text keeps legible. */
+  --color-ink: #f4fff8;
+  --color-ink-secondary: #d0d8d4;
+  --color-ink-muted: #91a39a;
+  --color-ink-faint: #8b97a3;
+  --color-ink-ghost: #83909b;
 
-  /* ---- Accents: supplied purple / green / blue --------------------- */
-  --color-accent: #8a05ff;
-  --color-accent-hover: #9b52fb;
-  --color-accent-soft: #d1b8ff;
-  --color-accent-mid: #c29eff;
+  /* ---- Accents: electric green / mint, cool blue, semantic red ----- */
+  --color-accent: #39ff88;
+  --color-accent-soft: #a7f3c5;
+  --color-accent-mid: #6ef7b1;
 
   --color-positive: #37cd8f;
   --color-positive-deep: #009e7a;
@@ -37,6 +46,9 @@
   --color-info: #33acff;
   --color-info-soft: #8ad6ff;
   --color-info-deep: #002c6f;
+
+  /* Semantic error hue, shared with the scoped Privacy/Activity styles. */
+  --color-negative: #ff5f7e;
 
   /* ---- Typography ------------------------------------------------- */
   /* Roobert drives display; PPNeueMontreal drives body and controls.
@@ -239,12 +251,59 @@
     text-transform: uppercase;
   }
 
-  /* The subtle purple wash measured on the reference surface. */
+  /* The subtle midnight wash measured on the approved hero surface:
+     a deep green-cast gradient over the near-black ground. */
   .surface-wash {
     background-image: linear-gradient(
       to right bottom,
-      rgb(28, 0, 55),
-      rgba(0, 0, 0, 0) 20%
+      rgb(6, 34, 26),
+      rgba(0, 0, 0, 0) 22%
     );
+  }
+
+  /* Shared authenticated-page frame. The routed area below the sticky
+     navigation (4rem tall, 5rem between md and lg) is painted with the
+     page ground so short pages never expose a different colour under
+     the shell. Values match the approved Privacy/Activity page scopes. */
+  .app-page {
+    background-color: var(--color-base);
+    min-height: calc(100vh - 4rem);
+    min-height: calc(100dvh - 4rem);
+  }
+
+  @media (min-width: 768px) and (max-width: 1023.98px) {
+    .app-page {
+      min-height: calc(100vh - 5rem);
+      min-height: calc(100dvh - 5rem);
+    }
+  }
+
+  /* Shared card surface: the rounded midnight panel used by metric
+     cards, list rows, and detail panels across the app. */
+  .panel-card {
+    border-radius: 14px;
+    border: 1px solid var(--color-line);
+    background-color: var(--color-surface);
+    transition: border-color 150ms var(--ease-standard),
+      background-color 150ms var(--ease-standard);
+  }
+
+  .panel-card:hover {
+    border-color: var(--color-line-strong);
+    background-color: var(--color-raised);
+  }
+
+  /* Dark inset icon container, measured from the Privacy concept rows.
+     Shared by every authenticated section so icon chips read identically. */
+  .app-icon-chip {
+    display: inline-flex;
+    width: 2.5rem;
+    height: 2.5rem;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    border-radius: 10px;
+    background-color: #0e1717;
+    color: var(--color-accent);
   }
 }
