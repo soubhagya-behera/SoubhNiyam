@@ -28,11 +28,11 @@ const VARIANT_CLASSES: Record<ButtonVariant, string> = {
   primary: 'ix-primary ix-lift ix-sweep text-control',
   secondary: 'ix-secondary ix-lift text-ink text-control',
   ghost: 'ix-ghost text-ink-secondary hover:text-ink text-control',
-  danger: 'ix-danger text-accent-soft text-control',
+  danger: 'ix-danger text-negative text-control',
 }
 
 const BASE_CLASSES =
-  'ix-btn inline-flex min-h-11 items-center justify-center gap-2.5 rounded-[10px] px-6 py-3 ' +
+  'ix-btn inline-flex min-h-11 items-center justify-center gap-2.5 rounded-[10px] border px-6 py-3 ' +
   'font-body text-control leading-6 tracking-[0.01em] disabled:opacity-50'
 
 export function Button({

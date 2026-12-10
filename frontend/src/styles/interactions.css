@@ -125,9 +125,23 @@
       0 8px 20px -18px color-mix(in oklab, var(--color-accent) 60%, transparent);
   }
 
-  .ix-ghost:hover:not(:disabled),
-  .ix-danger:hover:not(:disabled) {
+  .ix-ghost {
+    border-color: transparent;
+  }
+
+  .ix-ghost:hover:not(:disabled) {
     background-color: var(--color-hover);
+  }
+
+  .ix-danger {
+    border-color: var(--color-line-strong);
+    background-color: transparent;
+    color: var(--color-negative);
+  }
+
+  .ix-danger:hover:not(:disabled) {
+    border-color: var(--color-negative);
+    background-color: color-mix(in oklab, var(--color-negative) 8%, transparent);
   }
 
   .ix-arrow {
