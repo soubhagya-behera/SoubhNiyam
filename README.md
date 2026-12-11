@@ -272,6 +272,17 @@ absolute guarantees are claimed.
 | Secrets | Live only in Git-ignored `.env` / `application.properties`. The JWT secret must be ≥32 UTF-8 bytes and fails fast at startup when missing/short. Templates carry placeholders only. |
 | Input validation | Bean validation at every boundary, DTOs everywhere (JPA entities are never exposed), strict URL validation at registration. |
 
+<details>
+<summary><strong>Security implementation details</strong> — deeper mechanics behind the highlights above</summary>
+
+- **Refresh rotation:** each rotation atomically consumes the presented token in one short transaction and issues its replacement; presenting an already-consumed, revoked, or racing-loser token is treated as reuse and revokes every live token in the family before the uniform error is raised. Raw tokens are never logged or stored — only SHA-256 hashes persist.
+- **Rate-limit defaults (ADR-025):** per 1-minute window — auth 10/min per IP · refresh 10/min per IP · explanations 10/min per user · general API 600/min per user · anonymous 60/min per IP. Buckets are in-process; `X-Forwarded-For` is never trusted.
+- **SSRF ranges blocked:** loopback, RFC-1918 private, link-local, CGNAT (`100.64.0.0/10`), unspecified, multicast, TEST-NETs (`192.0.2.0/24`, `198.51.100.0/24`, `203.0.113.0/24`), and IPv6 loopback/link-local/ULA (`fc00::/7`)/documentation (`2001:db8::/32`). Any single non-public resolved address rejects the fetch. The residual DNS-rebinding (TOCTOU) race between validation and connect is documented in `SsrfGuard` — a known limitation, not a silent gap.
+- **Audit chain (ADR-023):** canonical format v1 — version, event type, actor, resource, microsecond UTC timestamp, metadata JSON, and previous hash, escaped and pipe-joined, then SHA-256 hashed (lowercase hex). Verification recomputes the chain from persisted rows.
+- **Transport headers (ADR-027):** locked CSP (`default-src 'none'`), `Referrer-Policy: no-referrer`, frame denial, and HSTS on secure requests only. CORS preflight `OPTIONS /api/**` is permitted so browsers are not blocked by auth, while actual requests remain JWT-gated.
+
+</details>
+
 ---
 
 ## Quick start
