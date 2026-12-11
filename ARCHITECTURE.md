@@ -14,7 +14,7 @@ Status labels are used throughout to separate what exists from what is planned:
 | FUTURE | Deliberate extension point; not scheduled |
 | PROPOSED | Under discussion; not approved |
 
-**Current implementation status:** the Spring Boot foundation — application bootstrap, PostgreSQL connectivity, build and test baseline — is implemented. Everything described in the pipeline, domain model, and API sections below is PLANNED unless explicitly marked otherwise.
+**Current implementation status:** implemented through the release-candidate baseline (see PROJECT_STATUS.md "Current State"): backend pipeline, REST APIs, auth/session lifecycle, monitoring/fan-out, notifications, audit chain, and the React frontend are all IMPLEMENTED unless a section explicitly says otherwise. This sentence supersedes the original foundation-only status note; the detailed sections below already carry per-item IMPLEMENTED/PLANNED labels.
 
 ## 1. Project Purpose
 

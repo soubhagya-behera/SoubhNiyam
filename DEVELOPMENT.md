@@ -77,10 +77,28 @@ After a phase is completed and verified, update PROJECT_STATUS.md (see rule 25) 
 
 ## Build and Test
 
+Backend (from `backend/`; requires a running Docker daemon for Testcontainers):
+
 ```bash
-./mvnw test       # run the full test suite
+./mvnw test       # run the full test suite (1,375 tests at the release-candidate baseline)
 ./mvnw verify     # run the full lifecycle including integration checks
 ```
+
+Frontend (from `frontend/`):
+
+```bash
+npm ci
+npm test          # Vitest (203 tests at the release-candidate baseline)
+npm run lint      # Oxlint
+npm run build     # tsc -b && vite build
+npm run dev       # Vite dev server on http://localhost:5173 (proxies /api to http://localhost:8080)
+```
+
+Root checks worth running before any release claim: `git diff --check` and
+`docker compose config` (with a local `.env` present; never commit it).
+The frontend is not part of Compose — serve it with Vite locally, or build
+it statically for a deployment that sets `VITE_API_BASE_URL` and adds the
+exact frontend origin to the backend CORS allow-list.
 
 ## Containerized Local Deployment (Phase 13-E)
 

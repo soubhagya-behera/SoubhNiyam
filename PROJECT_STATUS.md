@@ -3,6 +3,67 @@
 **Project:** SoubhNiyam
 **Repository:** policy-impact-engine
 
+## Current State — Release Candidate (authoritative, 2026-12-11)
+
+This section supersedes the stale "Phase 2 IN PROGRESS / Next Phase"
+summaries below, which are retained unchanged as historical records. The
+historical body ends at Phase 18-C; Phases 19–21 (including the Phase 21-C
+removal of Google Sign-In) are recorded in the code, DECISIONS.md, and
+ARCHITECTURE.md, and are summarized here.
+
+- **Application:** feature-complete on `main` — Overview dashboard, policy
+  management (register/check/archive/reactivate, version + check history,
+  overview read), deterministic change pipeline (fetch → extract →
+  normalize → hash → diff → concept match → system/personalized scoring),
+  assessments, recommendations, privacy-profile preferences, notifications,
+  hash-chained audit feed, email/password auth with rotating refresh tokens
+  and reuse detection, rate limiting, deny-by-default CORS, authenticated
+  Actuator health/info. Shared dark-emerald frontend design system.
+- **Google Sign-In:** removed in Phase 21-C (active code has no OAuth2/OIDC
+  flow and no `spring-boot-starter-oauth2-client` dependency; historical
+  `app_user.google_sub`, `auth_google_completion`, and
+  `AUTH_GOOGLE_LOGIN_SUCCEEDED` artifacts remain only so existing data and
+  audit history stay valid). Phase 18-B below is a historical record of the
+  original implementation, not the current state. Email/password is the
+  only sign-in path; do not re-enable Google Sign-In without a new ADR.
+- **Migrations:** Flyway V1–V28; Hibernate `validate`.
+- **Verified at this baseline:** backend `./mvnw clean test` — 1,375 tests,
+  0 failures/errors, BUILD SUCCESS (exit 0). Frontend — Vitest 203/203
+  (37 files, including the two tests added by PR #13), Oxlint clean,
+  `tsc -b && vite build` passes. Live end-to-end (isolated QA Docker
+  project, disposable accounts, real PostgreSQL + backend + headless
+  Chrome against the real API): registration/duplicate/invalid-login,
+  protected routes, policy registration incl. invalid URL and SSRF-literal
+  rejection, manual checks with FIRST_VERSION/UNCHANGED/NEW_VERSION
+  (mutable public content), version/check history, archive/reactivate,
+  persisted sensitivity preferences (set → reload → effective values),
+  genuine-zero assessment (`NONE` band, score 0) with `NONE_REQUIRED`
+  recommendation and zero notifications, audit feed contents, cross-user
+  isolation (foreign policy → 404, empty feeds for the second user),
+  refresh rotation + reuse family-kill, logout revocation, authenticated
+  actuator health, and browser flows (register → login → Overview empty
+  states, add-policy via UI with baseline saved, Privacy/Activity pages,
+  Logout → protected-route redirect).
+- **Not live-verified (exact blocker):** a concept-bearing (`score > 0`)
+  NEW_VERSION via a *live public URL whose content changes between checks
+  under the same URL* — the SSRF guard correctly blocks private/local
+  targets, and public mutable endpoints available without credentials
+  (`httpbin.org/uuid`) carry no privacy concepts. This path is covered by
+  the Testcontainers integration suite (real pipeline, stub fetcher);
+  actionable-notification emission/read-state and sensitivity→score effects
+  are likewise proven there, not by a live public trigger. Access-token
+  expiry (15 min TTL) was not waited out live; rotation/reuse/logout were.
+- **Security/deployment notes:** see the release-readiness audit summary in
+  git history / final report. Actuator stays authenticated (401 anonymous;
+  authenticated health additionally returns `groups:[liveness,readiness]`
+  under `show-details=never` — names only). Single backend replica only
+  (per-instance rate limiting/scheduler). No hosted production deployment
+  is configured or verified.
+- **Remaining work:** none required for local release-candidate use.
+  Future items stay as recorded in the historical sections (e.g.
+  similarity calibration if ever required). Do not start new features
+  without an explicit decision.
+
 ## Stack
 
 - Java 17
