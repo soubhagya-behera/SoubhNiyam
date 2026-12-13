@@ -1,9 +1,12 @@
 /**
  * SoubhNiyam — design tokens.
  *
- * Every value here is measured from docs/design-reference/DESIGN.md (338
- * rendered elements sampled at 1536x826) and is the visual source of truth.
- * Do not substitute generic SaaS values here.
+ * Typography/motion foundations were measured from docs/design-reference/
+ * DESIGN.md (338 rendered elements sampled at 1536x826); the current colour
+ * tokens below have since evolved for the shipped dark theme (near-black
+ * ground with midnight-blue surfaces and electric-green accent, measured
+ * from the redesigned Privacy/Activity pages — see @theme below) and are
+ * the current visual source of truth. Do not substitute generic SaaS values.
  */
 @import 'tailwindcss';
 @import './interactions.css';

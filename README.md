@@ -249,7 +249,7 @@ timeouts and input/output budgets). If AI is disabled, unreachable, too slow,
 malformed, empty, or over budget, the service returns the deterministic
 fallback prose instead — same allowlisted facts, golden-testable output. The
 model call never runs inside a database transaction, and nothing the model
-writes is persisted, cached, or audited. No cloud AI provider is supported.
+writes is persisted, cached, or audited. No cloud AI provider is supported. (This endpoint is API-only: the frontend currently has no explanation UI calling it.)
 
 ---
 
@@ -372,12 +372,12 @@ never commit them, never log them.
 | `POSTGRES_USER` | PostgreSQL user (Compose `db` + backend datasource) | **Required** | From `.env`; Compose fails fast if unset |
 | `POSTGRES_PASSWORD` | PostgreSQL password | **Required** | Use a long random value |
 | `SECURITY_JWT_SECRET` | HS256 signing secret | **Required** | ≥32 UTF-8 bytes; blank/missing/short fails fast at startup |
-| `APP_CORS_ALLOWED_ORIGINS` | Comma-separated exact browser origins | Optional | Empty = cross-origin denied. No wildcards/paths; applies to `/api/**` only |
+| `APP_CORS_ALLOWED_ORIGINS` | Comma-separated exact browser origins | Optional | Empty = cross-origin denied. No wildcards/paths; applies to `/api/**` only. **Under Compose this must be uncommented/added in `compose.yaml` backend `environment:` — setting it in `.env` alone has no effect** (see note below) |
 | `AI_ENABLED` | Enable Ollama explanations | Optional | `false` |
 | `AI_BASE_URL` | Ollama base URL | Optional | `http://localhost:11434` in Compose defaults; use `http://ollama:11434` with the `ai` profile |
 | `AI_MODEL` | Ollama model name | Optional | `llama3.1` (must be pulled into the Ollama service first) |
 | `VITE_API_BASE_URL` (frontend) | Absolute backend origin for deployments | Optional | Empty locally → Vite dev proxy to `:8080`; set exact origin + CORS allow-list entry for deployments |
-| `MONITORING_CHECK_INTERVAL`, `RATE_LIMIT_ENABLED` | Compose-level overrides (see `compose.yaml`) | Optional | Check interval default `PT24H`; rate limiting on by default |
+| `MONITORING_CHECK_INTERVAL`, `RATE_LIMIT_ENABLED` | Backend environment overrides (shown **commented out** in `compose.yaml`) | Optional | Check interval default `PT24H`; rate limiting on by default. **Under Compose, uncomment/add these in `compose.yaml` backend `environment:` to apply them — putting them in `.env` alone does not reach the backend container** (only `POSTGRES_*`, `SECURITY_JWT_SECRET`, and `AI_*` are wired through from `.env` by default) |
 
 Operational tuning (retry/backoff, stale recovery timeouts, fan-out
 reconciliation, rate-limit bucket sizes, JWT TTLs) lives in
@@ -608,8 +608,8 @@ Honest limitations to know before relying on or extending the system:
 
 | Document | Contents |
 | --- | --- |
-| [ARCHITECTURE.md](ARCHITECTURE.md) | Approved design (§1–§31) with later implementation updates — pipeline, modules, domain model, security, API design. Note: some sections (§13 section extraction, §15–16) describe the original design vocabulary; the implemented system extracts leaf-block lines and classifies via concept matching + scoring, as documented in the phase records. |
-| [DECISIONS.md](DECISIONS.md) | ADR record (ADR-001…ADR-037): modular monolith, deterministic core, optional Ollama, claiming/retry/stale recovery, auth, rate limiting, CORS, deployment. The *why* behind every boundary above. |
+| [ARCHITECTURE.md](ARCHITECTURE.md) | Approved design (§1–§31) with later implementation updates — pipeline, modules, domain model, security, API design. Note: several sections retain original planned-design wording and are explicitly marked historical/superseded in the document's section-status table — notably §4–§5 (Section stage), §§8–9 (PolicySection), §§10–16 (registration→classification), §§17–20 and §22 (PLANNED labels), §21 (formula corrected in place), §24, §27, §29 and §31; the implemented system extracts leaf-block lines and classifies via concept matching + scoring, as documented in the phase records. |
+| [DECISIONS.md](DECISIONS.md) | ADR record (ADR-001…ADR-038; ADR-037 Google Sign-In is superseded by ADR-038 recording its Phase 21-C removal): modular monolith, deterministic core, optional Ollama, claiming/retry/stale recovery, auth, rate limiting, CORS, deployment. The *why* behind every boundary above. |
 | [PROJECT_STATUS.md](PROJECT_STATUS.md) | Authoritative current state (top section, 2026-12-11) plus the full phase-by-phase history, verification record, and remaining blockers. Historical “in progress” summaries in the body are superseded by the Current State section. |
 | [DEVELOPMENT.md](DEVELOPMENT.md) | Engineering rules, workflow (READ → UNDERSTAND → PLAN → IMPLEMENT → TEST → REPORT → STOP), and build/test/container commands. |
 | [docs/design-reference/](docs/design-reference/README.md) | Measured frontend design reference (near-black `#0D0D0D`, purple `#8A05FF`/`#D1B8FF`, green `#37CD8F`, hairline `#272727` borders, editorial grid). Reference only — never imported by the app. |

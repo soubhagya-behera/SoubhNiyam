@@ -8,8 +8,10 @@
 This section supersedes the stale "Phase 2 IN PROGRESS / Next Phase"
 summaries below, which are retained unchanged as historical records. The
 historical body ends at Phase 18-C; Phases 19–21 (including the Phase 21-C
-removal of Google Sign-In) are recorded in the code, DECISIONS.md, and
-ARCHITECTURE.md, and are summarized here.
+removal of Google Sign-In) are summarized here and recorded in the code
+(commit `1f23ae5` for the removal; DECISIONS.md ADR-038 for the removal
+decision). There are no separate Phase 19–21 records in DECISIONS.md or
+ARCHITECTURE.md §31 beyond those references.
 
 - **Application:** feature-complete on `main` — Overview dashboard, policy
   management (register/check/archive/reactivate, version + check history,
@@ -55,8 +57,10 @@ ARCHITECTURE.md, and are summarized here.
   expiry (15 min TTL) was not waited out live; rotation/reuse/logout were.
 - **Security/deployment notes:** see the release-readiness audit summary in
   git history / final report. Actuator stays authenticated (401 anonymous;
-  authenticated health additionally returns `groups:[liveness,readiness]`
-  under `show-details=never` — names only). Single backend replica only
+  health details are configured with `show-details=never`, and the test
+  verifies the `status` field and the absence of `components`; the exact
+  authenticated runtime response shape, particularly whether `groups` is
+  present, has not been re-verified). Single backend replica only
   (per-instance rate limiting/scheduler). No hosted production deployment
   is configured or verified.
 - **Remaining work:** none required for local release-candidate use.
@@ -98,6 +102,11 @@ The database name `policypulse` is retained intentionally. No rename is planned 
 - Spring Boot application startup verified against PostgreSQL
 - `auth_refresh_token` hash columns realigned to the JPA mapping (Flyway V24: `char(64)` → `varchar(64)` on `token_hash` and `replaced_by_token_hash`) so Hibernate `validate` passes against a Flyway-migrated database; no applied migration edited, no entity mapping weakened
 - Architecture designed and approved (see ARCHITECTURE.md and DECISIONS.md)
+
+> **Historical record below.** Everything from this heading onward (including
+> "Phase 2 IN PROGRESS", "Next Phase", and "Current Status" summaries) is the
+> retained phase-by-phase journal and is superseded by "Current State" at the
+> top of this file. Read it as history, not current status.
 
 ## Current Phase
 
@@ -1275,7 +1284,7 @@ ADR-027, written before code):
 - Actuator starter only (no Micrometer registries, Prometheus,
 tracing, custom indicators, groups, build-info, or management
 port): `health` + `info` exposed under `/actuator` on the same
-port with `show-details=never` (body is `{"status":"UP"}` only);
+port with `show-details=never` configured (exact runtime body shape not asserted here; see Current State);
 both stay authenticated (`anyRequest().authenticated()` covers
 them; anonymous callers get the existing 401 `Unauthenticated`
 problem); `env`/`metrics`/`beans` stay unexposed (404 even with
@@ -1975,9 +1984,9 @@ all 23 migrations in Testcontainers
 - Phase 17-A is now complete.
 Wait for explicit instruction before beginning new work.
 
-## Phase 18-B — Google Sign-In via OIDC (COMPLETE)
+## Phase 18-B — Google Sign-In via OIDC (COMPLETE) — historical, superseded by Phase 21-C removal (ADR-038)
 
-Decision: DECISIONS.md ADR-037. Google OIDC resolves to the local
+Decision: DECISIONS.md ADR-037 (superseded by ADR-038; Google Sign-In was later removed). Google OIDC resolves to the local
 `User(UUID)`; the application JWT (Nimbus HS256, `sub` = local UUID)
 stays the only API credential, with the existing refresh-token
 rotation/reuse detection, Bearer filter, logout/logout-all, and

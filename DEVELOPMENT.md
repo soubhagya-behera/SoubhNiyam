@@ -33,7 +33,7 @@ The architecture is documented in [ARCHITECTURE.md](ARCHITECTURE.md), the curren
 15. Never log credentials, passwords, JWT secrets, or sensitive user data.
 16. `application.properties` is local-only and Git-ignored. It must never be committed.
 17. `application-example.properties` is the GitHub-safe configuration template. It contains placeholders only.
-18. Database schema changes must use Flyway once Flyway is introduced (planned for Phase 1).
+18. Database schema changes must use Flyway (introduced in Phase 1; `ddl-auto=validate` thereafter).
 19. Do not manually modify the production-style database schema after Flyway is introduced. All schema evolution goes through versioned migrations.
 20. Do not create empty placeholder classes for future features. Code exists only when the phase that needs it is implemented.
 21. Keep deterministic engines (diff, concept matching, impact scoring, recommendations) as plain Java classes where practical, so they can be unit-tested without a Spring context.

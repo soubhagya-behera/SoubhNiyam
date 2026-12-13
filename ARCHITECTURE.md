@@ -3,7 +3,7 @@
 **Repository:** `policy-impact-engine`
 **Stack:** Java 17 · Spring Boot 4.1.1 · Maven · PostgreSQL · Spring Web MVC · Spring Data JPA · Spring Security · Validation · Lombok
 
-This document is the technical source of truth for the architecture of SoubhNiyam. It records the approved design: the deterministic analysis pipeline, the target module structure, the planned domain model, the planned API surface, the testing strategy, and the phased implementation roadmap.
+This document records the architecture of SoubhNiyam: the approved design, the deterministic analysis pipeline, the module structure, the domain model, the API surface, the testing strategy, and the phased implementation roadmap. It mixes the original approved design with later implementation updates; where they differ, the section-status table below identifies which parts are historical or superseded — PROJECT_STATUS.md "Current State" and the code are authoritative for current behaviour.
 
 Status labels are used throughout to separate what exists from what is planned:
 
@@ -14,7 +14,25 @@ Status labels are used throughout to separate what exists from what is planned:
 | FUTURE | Deliberate extension point; not scheduled |
 | PROPOSED | Under discussion; not approved |
 
-**Current implementation status:** implemented through the release-candidate baseline (see PROJECT_STATUS.md "Current State"): backend pipeline, REST APIs, auth/session lifecycle, monitoring/fan-out, notifications, audit chain, and the React frontend are all IMPLEMENTED unless a section explicitly says otherwise. This sentence supersedes the original foundation-only status note; the detailed sections below already carry per-item IMPLEMENTED/PLANNED labels.
+**Current implementation status:** implemented through the release-candidate baseline (see PROJECT_STATUS.md "Current State"): backend pipeline, REST APIs, auth/session lifecycle, monitoring/fan-out, notifications, audit chain, and the React frontend are all IMPLEMENTED. The original design below was written before implementation, so several sections retain PLANNED-era wording. Use this table — not the per-section labels alone — to tell current behaviour from historical design:
+
+| Section(s) | Status |
+| --- | --- |
+| §4 workflow diagram, §5 pipeline table | **Historical/superseded in part:** the "Section" stage and section-moved diff do not exist; implemented pipeline is fetch → Jsoup leaf-block extraction → normalize → SHA-256 → line diff → concept match → system/personalized scoring → recommendation → notification (see §§23–25 and README pipeline) |
+| §7 module/package structure | **Historical target structure:** packages exist, but fetch code lives under `policy/fetch` (not `policy/infrastructure`), and the dependency sketch predates later modules |
+| §8 domain model | **Historical/planned:** most concepts are now implemented; `PolicySection` was never implemented, and changes are `PolicyChangeRecord` rows of type ADDED/REMOVED/MODIFIED (no MOVED) |
+| §9 entity relationships/ownership | **Historical in part:** `PolicyVersion` 1—N `PolicySection` and section references on changes do not exist; ownership corrected inline below (`UserPrivacyPreference` is owned by `user`, not `impact`) |
+| §§10–14 registration, versioning, hashing, section extraction, diff engine | **Historical planned design:** registration/versioning/hashing are implemented with different mechanisms (leaf-block lines, LCS line diff, SHA-256 exact authority, SimHash as unpersisted NEW_VERSION-only signal); semantic section extraction (§13) was not implemented |
+| §§15–16 meaningful-change filtering, change classification | **Not implemented as described:** there is no classify/substantive-vs-editorial stage; filtering is deterministic privacy-concept regex matching (§17–18 as implemented) |
+| §§17–20 privacy taxonomy, concept match, user privacy profile, impact engine | **Historical planned design (PLANNED labels are stale):** concepts are DB-seeded (V4, 9 concepts), matching/personalization/engines are implemented as plain Java; §20's purity rules hold, but its stage names (section/classify) are historical |
+| §21 impact scoring | **Corrected in place:** the original Σ/section-criticality/moved formula is replaced below with the two implemented engines |
+| §22 personalized assessment | **Corrected in place:** the "last acknowledged version" rule was never implemented; assessments are get-or-create per (user, new version) |
+| §24 scheduled monitoring | **Implemented, with stale sentences corrected inline** (Phase 2T/2U/2U.1/2U.2; see DECISIONS ADR-010–014) |
+| §27 security architecture | **Implemented, with SSRF redirect bullet corrected inline** (redirects are never followed) |
+| §29 testing architecture | **Historical in part:** fixture/golden-file claims corrected inline (inline characterization/golden tests, no section fixtures) |
+| §31 implementation phases | **Roadmap retained as history;** current-position paragraph updated to the release candidate |
+
+Sections not listed (§§1–3, 6, 23, 25–28, 30) carry their own IMPLEMENTED annotations where relevant and are substantially current, subject to the inline corrections noted.
 
 ## 1. Project Purpose
 
@@ -52,6 +70,8 @@ The engine solves this by:
 
 ## 4. High-Level System Workflow
 
+> **Historical diagram — superseded in part.** The "Section" stage below was never implemented; extraction emits Jsoup leaf-block lines and the diff is a line diff (see §§13–14 banner and README pipeline). Retained to show the original intended flow.
+
 ```
  User registers a policy (URL)
         │
@@ -74,6 +94,8 @@ The engine solves this by:
 Two trigger paths exist — manual checks initiated by the user and scheduled checks performed by the monitoring module — but both feed the same deterministic pipeline. There is exactly one analysis path, never two.
 
 ## 5. Deterministic Analysis Pipeline
+
+> **Historical stages 3, 5 and 6 superseded:** there is no semantic "Section" stage, no section-moved detection, and no separate Classify stage in the implemented pipeline. The table is retained as the original design; the implemented stages are listed in the status table at the top of this document.
 
 The core of the system is a fixed, deterministic pipeline. Each stage has a single responsibility and a typed output that becomes the typed input of the next stage. The pipeline runs without any LLM, paid AI API, or external AI service; a future local-model integration may only annotate its output with human-readable explanations (see ADR-002 and ADR-006).
 
@@ -101,7 +123,7 @@ Module boundaries are expressed as packages with a one-direction dependency rule
 
 ## 7. Module / Package Architecture
 
-Conceptual target structure (PLANNED — no packages or classes exist yet):
+Conceptual target structure (historical — packages and classes now exist; fetch code lives under `policy/fetch`, not `policy/infrastructure`):
 
 ```
 com.soubhagya.policyimpactengine
@@ -142,7 +164,7 @@ recommendation
 
 ## 8. Future Domain Model
 
-The complete domain model is documented here as the target state. **All of the following are PLANNED concepts — none are implemented yet.** Per the vertical-slice principle, entities are created only in the phase that needs them (ARCHITECTURE.md §31); empty placeholders are never created ahead of need.
+The complete domain model is documented here as the original target state. **Historical note:** most concepts below are now implemented; `PolicySection` was never implemented, `PolicyChange` is persisted as `PolicyChangeRecord` (ADDED/REMOVED/MODIFIED, no MOVED), and the table is retained for design rationale. Per the vertical-slice principle, entities are created only in the phase that needs them (ARCHITECTURE.md §31); empty placeholders are never created ahead of need.
 
 | Concept | Purpose |
 | --- | --- |
@@ -162,7 +184,7 @@ The complete domain model is documented here as the target state. **All of the f
 
 ## 9. Entity Relationships and Ownership
 
-Intended relationships (IMPLEMENTED through authenticated policy hardening):
+Intended relationships (IMPLEMENTED through authenticated policy hardening), with two historical exceptions: `PolicyVersion` 1—N `PolicySection` and section references on `PolicyChange` were never implemented (versions store normalized leaf-block text; changes are line diffs):
 
 - `Policy` 1—N `PolicyVersion` — a policy accumulates versions over time.
 - `PolicyVersion` 1—N `PolicySection` — a version is decomposed into sections.
@@ -175,9 +197,11 @@ Intended relationships (IMPLEMENTED through authenticated policy hardening):
 - `Policy` 1—N `PolicyFetchAttempt` — every check, manual or scheduled, is recorded as an attempt.
 - `User` 1—N `Notification` and `User` 1—N `AuditEvent` (per user's visible trail; system-level audit records are also possible).
 
-**Ownership by module:** `policy` owns Policy, PolicyVersion, PolicySection; `diff` owns PolicyChange; `intelligence` owns PrivacyConcept, ChangeConceptMatch; `user` owns User; `impact` owns UserPrivacyPreference, ImpactAssessment; `recommendation` owns Recommendation; `monitoring` owns PolicyFetchAttempt; `notification` owns Notification; `audit` owns AuditEvent. Each module owns its tables and their invariants.
+**Ownership by module:** `policy` owns Policy, PolicyVersion (no PolicySection exists); `diff` owns PolicyChangeRecord; `intelligence` owns PrivacyConcept, ChangeConceptMatch; `user` owns User, UserPrivacyPreference, RefreshToken; `impact` owns ChangeImpact, ImpactAssessment and breakdowns; `recommendation` owns Recommendation; `monitoring` owns PolicyFetchAttempt; `notification` owns Notification and FanOutTask; `audit` owns AuditEvent. Each module owns its tables and their invariants.
 
 ## 10. Policy Registration
+
+> **Historical planned design (PLANNED label stale — implemented):** retained for rationale; current registration is owner-scoped REST (§28, ADR-019).
 
 Registration (PLANNED, Phase 1) creates a `Policy` from a user-supplied URL and display metadata:
 
@@ -188,6 +212,8 @@ Registration (PLANNED, Phase 1) creates a `Policy` from a user-supplied URL and 
 
 ## 11. Policy Versioning
 
+> **Historical planned design (PLANNED label stale — implemented):** append-only versioning and SHA-256 duplicate detection below are current; see §12 note on hashing inputs.
+
 Each successful fetch of changed content creates a new `PolicyVersion` (PLANNED, Phase 3):
 
 - **Append-only and immutable** (ADR-003): versions are never edited or deleted; corrections produce new versions.
@@ -195,6 +221,8 @@ Each successful fetch of changed content creates a new `PolicyVersion` (PLANNED,
 - **Duplicate detection:** if the freshly normalized content hashes identically to the latest version, no new version is created; the attempt is recorded as `SKIPPED_UNCHANGED`. This makes repeated scheduled checks cheap and keeps the version history meaningful.
 
 ## 12. Content Hashing
+
+> **Historical planned design (PLANNED label stale — implemented with corrections):** SHA-256 over normalized text is the sole exact-change authority; SimHash is an unpersisted similarity signal computed only for NEW_VERSION, never used for section matching or moved detection. ETag support remains FUTURE.
 
 Hashing serves two distinct purposes (PLANNED):
 
@@ -204,6 +232,8 @@ Hashing serves two distinct purposes (PLANNED):
 
 ## 13. Section Extraction
 
+> **Superseded — not implemented:** there is no semantic section extraction or per-section fingerprinting. Implemented extraction is Jsoup leaf-block lines in document order (`JsoupPolicyContentExtractor`); lines are the comparable blocks downstream. Retained for original design rationale only.
+
 Semantic comparison at whole-document granularity is too coarse: a one-line clause change inside a ten-page policy would register as a full-document rewrite. Policies are therefore normalized and divided into meaningful sections (PLANNED, Phase 4) before any comparison.
 
 - Sections are derived from document structure — headings and comparable structural markers — rather than fixed byte offsets.
@@ -212,6 +242,8 @@ Semantic comparison at whole-document granularity is too coarse: a one-line clau
 - Sectioning quality determines diff quality: imperfect sectioning degrades gracefully (coarser diffs) but never causes the pipeline to fail.
 
 ## 14. Diff Engine
+
+> **Superseded in part:** the implemented engine is a pure-JDK LCS **line** diff (1 removed + 1 added hunk → single MODIFIED; all other hunks stay primitive ADDED/REMOVED; no MOVED, no SimHash section matching). Retained for original design rationale only.
 
 The diff engine (PLANNED, Phase 4) compares two versions at section granularity:
 
@@ -226,6 +258,8 @@ The diff engine (PLANNED, Phase 4) compares two versions at section granularity:
 
 ## 15. Meaningful-Change Filtering
 
+> **Not implemented as described:** there is no separate meaningful/insignificant classification stage. Normalization removes presentation noise; every persisted line change then flows to concept matching. Retained for original design rationale only.
+
 Not every textual difference is a policy change. Reformatting, punctuation, legal boilerplate shuffling, or a corrected typo must not produce changes, scores, or notifications. The classification stage (PLANNED) therefore distinguishes:
 
 - **Meaningful changes** — differences that alter obligations, rights, data flows, or scope, which flow on to concept matching and impact scoring.
@@ -234,6 +268,8 @@ Not every textual difference is a policy change. Reformatting, punctuation, lega
 The boundary is explicit rule-based logic, fixed by tests: given identical inputs, the same changes are always classified as meaningful or ignored. When in doubt, a change is treated as meaningful — false positives are cheaper for the user to dismiss than silently dropped material changes.
 
 ## 16. Change Classification
+
+> **Not implemented as described:** changes carry only type ADDED/REMOVED/MODIFIED; there is no substantive-vs-editorial axis and no gating of scoring on substance. Retained for original design rationale only.
 
 Each meaningful change is categorized (PLANNED) along two axes:
 
@@ -244,6 +280,8 @@ Only substantive changes proceed to concept matching and impact scoring. Editori
 
 ## 17. Privacy Concept Taxonomy
 
+> **Historical planned design (PLANNED label stale — implemented):** the seeded vocabulary is 9 DB-backed concepts (V4: LOCATION, THIRD_PARTY_SHARING, ADVERTISING, DATA_RETENTION, DELETION_RIGHTS, COOKIES, CHILDREN_DATA, ARBITRATION, LEGAL_BASIS); patterns live in the deterministic matcher code.
+
 Privacy concepts (PLANNED, Phase 5) are the vocabulary connecting raw changes to personal impact — for example *Location*, *Third-party sharing*, *Advertising*, *Data retention*, *Deletion rights*, *Cookies*, *Children's data*, *Arbitration*.
 
 - **Database-backed, not enum-only.** Concepts are stored rows with metadata (identifier, label, description, default weight, default sensitivity), seeded via Flyway data migrations. New concepts can be added without code changes or redeploys; an enum would hard-code the taxonomy into the build.
@@ -251,6 +289,8 @@ Privacy concepts (PLANNED, Phase 5) are the vocabulary connecting raw changes to
 - The taxonomy is deliberately extensible: refiners can grow or adjust concepts as the system encounters new policy language, keeping matching quality a data problem rather than a deployment problem.
 
 ## 18. ChangeConceptMatch
+
+> **Historical planned design (PLANNED label stale — implemented):** matches persist verbatim matched fragment + pattern id, at most one per (change, concept); there is no confidence category or section position.
 
 `ChangeConceptMatch` (PLANNED, Phase 5) records *why* a change relates to a concept — not just that it does:
 
@@ -262,6 +302,8 @@ This record is the audit trail for impact scoring: given any score, a reviewer c
 
 ## 19. User Privacy Profile
 
+> **Historical planned design (PLANNED label stale — implemented):** sensitivity is 0–5 per concept owned by `user` (no enabled flag on the preference); explicit values (including 0) override concept defaults via the effective-sensitivity resolver; preferences affect future assessments only.
+
 A user's privacy profile (PLANNED, Phase 6) expresses how sensitive they are to each concept:
 
 - `UserPrivacyPreference` holds one sensitivity value per (user, concept), typically a 0–5 scale, plus an enabled flag.
@@ -269,6 +311,8 @@ A user's privacy profile (PLANNED, Phase 6) expresses how sensitive they are to 
 - The profile is edited through a dedicated API (§28) and affects only future assessments; existing assessments are historical facts and are not rewritten retroactively.
 
 ## 20. Impact Engine
+
+> **Historical planned design (PLANNED label stale — implemented):** the pure-function/no-I/O/no-clock rules below hold for the implemented engines; stage names mentioning sections/classification are historical (see status table). Scoring formulas are corrected in §21.
 
 The Impact Engine (PLANNED, Phase 6) is the deterministic heart of the system. Conceptually it is a pure function:
 
@@ -297,33 +341,25 @@ Consequences of this design:
 
 ## 21. Impact Scoring
 
-Scoring is table-driven, not hardcoded arithmetic scattered through code (PLANNED):
+Scoring is implemented by two pure, versioned engines (`DeterministicImpactScoringEngine`, rulesVersion=1; `DeterministicPersonalizedImpactScoringEngine`, personalizationRulesVersion=1). The original planned Σ-formula with section criticality and a moved multiplier was **not** implemented and is replaced by the implemented formulas:
 
-```
-raw score = Σ over matched changes:
-    concept weight
-  × user sensitivity
-  × change-type multiplier
-  × section criticality
-```
+- **System score (per matched change):** `base = conceptWeight × multiplier`, where `conceptWeight` is the concept's seeded `default_weight` and the multiplier is MODIFIED ×1.0 / REMOVED ×0.8 / ADDED ×0.6. `normalized = min(100, round(base × 10))` (HALF_UP).
+- **Personalized score (per matched change):** `personalizedBase = systemBase × effectiveSensitivity / 3.0` (scale 2, HALF_UP; sensitivity 3 is neutral, 0 zeroes the contribution, 5 amplifies), `personalizedNormalized = min(100, round(personalizedBase × 10))`.
+- **Assessment aggregate:** the **maximum** personalized normalized score (**not** a sum); empty → 0.
+- **Bands (both engines):** 0 → NONE · 1–29 → LOW · 30–54 → MEDIUM · 55–79 → HIGH · 80–100 → CRITICAL.
 
-- **Concept weight** — per-concept constant from the taxonomy (e.g., third-party data sharing weighs more than cookie usage).
-- **User sensitivity** — from the user's privacy profile (0–5).
-- **Change-type multiplier** — e.g., modified ×1.0, removed ×0.8, added ×0.6, moved ×0.2.
-- **Section criticality** — sections that carry operative clauses (e.g., "Data Sharing", "Third Parties") weigh more than informational sections.
-
-The raw score is normalized to a **0–100 range** using a defined, versioned normalization curve. Rules (weights, multipliers, curve) are **versioned**: every persisted assessment records which rules version produced it, so historical scores are never silently invalidated.
+Rules are **versioned**: every persisted assessment records which rules versions produced it, so historical scores are never silently invalidated. There is no section-criticality factor and no MOVED change type.
 
 The **score breakdown is persisted** with the assessment: every contributing `(change, concept, points)` line is stored so the UI and reviewers can answer "why this score?" without recomputation. Breakdown is a first-class part of `ImpactAssessment`, not a derived afterthought.
 
 ## 22. Personalized Assessment
 
-Personalization is where policy changes become *this user's* changes (PLANNED):
+Personalization is where policy changes become *this user's* changes. **Historical planned design (PLANNED label stale — implemented, with the acknowledged-version rule corrected):**
 
-- The pipeline computes change-level facts (diff, classification, concept matches) **once per policy update** — they are user-independent.
+- The pipeline computes change-level facts (diff, concept matches, system impacts) **once per policy update** — they are user-independent.
 - Assessment is computed **per user**, applying that user's effective privacy profile to the shared change facts. Two users with different profiles receive different scores and potentially different impact levels from the same change set.
-- Impact is expressed on a named scale (e.g., NONE / LOW / MEDIUM / HIGH / CRITICAL) mapped from the normalized score, alongside the numeric score and breakdown.
-- Assessments are generated for changes since the user's last acknowledged version, keeping per-user work proportional to what is actually new for them.
+- Impact is expressed on a named scale (NONE / LOW / MEDIUM / HIGH / CRITICAL) mapped from the normalized score, alongside the numeric score and breakdown.
+- Assessments are get-or-create per (user, new version) — there is no "last acknowledged version" concept. Repeats converge through the `UNIQUE(user_id, new_version_id)` guard.
 - Updating preferences affects future assessments only; historical assessments are immutable records (consistent with ADR-003's philosophy).
 
 ## 23. Recommendation Engine
@@ -342,10 +378,9 @@ The Recommendation Engine (Phase 2R v1) converts a personalized assessment into 
 
 The monitoring module (PLANNED, Phase 9) keeps policy data current without user action. It is an orchestrator above the pipeline, not a pipeline stage. **Observation-attempt recording is IMPLEMENTED (Phase 2S); scheduled triggering is IMPLEMENTED (Phase 2T, single-instance sequential ticks); atomic work claiming is IMPLEMENTED (Phase 2U, V11 partial-unique in-flight guard plus conditional claim, cross-instance); retry with bounded backoff is IMPLEMENTED (Phase 2U.1, deferred through next_check_at, V12 failure classification); stale-IN_PROGRESS recovery is IMPLEMENTED (Phase 2U.2, started_at lease with a scheduled sweeper, in-place FAILED/TRANSIENT transition, backoff reschedule, V13 lookup index; see DECISIONS.md ADR-014).**
 
-- **Scheduled checks.** A Spring `@Scheduled` monitor enqueues work for each active policy whose next check time has elapsed; the default interval is configurable. **Implemented in Phase 2T** as a fixed-delay, single-threaded, sequential tick over ACTIVE policies with `next_check_at <= now` (deterministic next-check/id order, one observation per policy per tick, next check advanced by the configured interval from the tick start — including after failures; see DECISIONS.md ADR-011). Retry with bounded backoff is implemented in Phase 2U.1 (failed observations reschedule through `next_check_at`; see ADR-013); claiming is implemented in Phase 2U; stale-attempt recovery and multi-instance operation remain planned.
+- **Scheduled checks.** A Spring `@Scheduled` monitor enqueues work for each active policy whose next check time has elapsed; the default interval is configurable. **Implemented in Phase 2T** as a fixed-delay, single-threaded, sequential tick over ACTIVE policies with `next_check_at <= now` (deterministic next-check/id order, one observation per policy per tick, next check advanced by the configured interval from the tick start — including after failures; see DECISIONS.md ADR-011). Retry with bounded backoff is implemented in Phase 2U.1 (failed observations reschedule through `next_check_at`; see ADR-013); claiming is implemented in Phase 2U; stale-attempt recovery is implemented in Phase 2U.2 (see ADR-014). Operation remains single-replica for the scheduler tick and rate limiting (ADR-011/025/028), although attempt claiming itself is database-backed across instances.
 
-- **Scheduled checks.** A Spring `@Scheduled` monitor enqueues work for each active policy whose next check time has elapsed; the default interval is configurable.
-- **PolicyFetchAttempt.** Every check — scheduled or manual — is recorded as a `PolicyFetchAttempt` with its trigger, outcome, HTTP status, bytes fetched, duration, error message, and attempt number. **Implemented in Phase 2S** (Flyway V9 `policy_fetch_attempt` table; attempts are history with one sanctioned terminal transition; the only exercised trigger is `MANUAL`; see DECISIONS.md ADR-010).
+- **PolicyFetchAttempt.** Every check — scheduled or manual — is recorded as a `PolicyFetchAttempt` with its trigger, outcome, HTTP status, bytes fetched, duration, error message, and attempt number. **Implemented in Phase 2S** (Flyway V9 `policy_fetch_attempt` table; attempts are history with one sanctioned terminal transition; both `MANUAL` and `SCHEDULED` triggers are exercised through the shared claim path; see DECISIONS.md ADR-010).
 - **Statuses:** `PENDING`, `IN_PROGRESS`, `SUCCESS`, `FAILED`, `SKIPPED_UNCHANGED`. Transitions are explicit and recorded; an `IN_PROGRESS` row orphaned by a crashed worker is recovered by the Phase 2U.2 sweeper once its `started_at` lease expires (in-place `FAILED`/`TRANSIENT` transition with a `Stale IN_PROGRESS` error message, then a backoff reschedule through `next_check_at`; see DECISIONS.md ADR-014).
 - **Retry strategy.** **IMPLEMENTED (Phase 2U.1).** Transient failures (timeouts, connection failures, HTTP 5xx, HTTP 429, DNS resolution failures, persistence/concurrency failures) retry up to a configured maximum, each retry persisted as a new attempt row with an incremented number; permanent failures (invalid or rejected URLs, HTTP 4xx, SSRF policy rejections, oversized responses, deterministic pipeline failures) fail fast without retry.
 - **Exponential backoff with jitter.** **IMPLEMENTED (Phase 2U.1).** Failed policies are re-checked on a growing delay (`min(cap, base · multiplier^(n-1))` with equal jitter) represented through `next_check_at` — no retry row is ever held open across the wait — with added randomness to avoid synchronized retry storms across many policies. Exhausted and permanent failures resume the regular check interval.
@@ -361,7 +396,7 @@ Notifications (Phase 10) close the loop between analysis and attention:
 - The feed supports read/unread state with an explicit "mark read" action; it is a record, not a message queue — no external broker is involved. **The REST feed endpoints are IMPLEMENTED (Phase 10B-2B, with Phase 8B authentication):** `GET /api/v1/me/notifications` (newest first), `GET /api/v1/me/notifications/unread` (unread only, newest first), and `POST /api/v1/me/notifications/{notificationId}/read` (idempotent mark-read returning the same resource/`readAt` on repeat). Identity comes only from `AuthenticatedUsers.requireUserId(authentication)`; the `notificationId` path variable is only the resource identifier. Cross-user access behaves as not-found (404, never 403); malformed UUIDs map to the existing 400 behavior; missing/invalid tokens map to the existing 401 behavior. DTO mapping runs inside the existing service transactions (no `EntityGraph`/fetch join in this slice; the per-row lazy-load cost is accepted for this bounded feed and pagination/index hardening belongs to Phase 13). No migration (V1–V16 unchanged).
 - Emission is part of the single pipeline completion path; both manual and scheduled checks produce notifications identically. **Automatic observation fan-out to the single policy owner is IMPLEMENTED (Phase 10B-1, service layer only); the authenticated REST feed is IMPLEMENTED (Phase 10B-2B).** A notification carries the assessment reference, and the assessment/recommendation details behind it are readable through the authenticated assessment/recommendation REST surface (IMPLEMENTED — see §28), closing the read-side loop from notification to explanation without touching emission.
 
-### Fan-out recovery (Phase 6 — implemented through Batch 3)
+### Fan-out recovery (Phase 6 — implemented through Batch 4)
 
 The accepted healable gap in ADR-016 is addressed by the implemented recovery design. Batch 4 adds archive lifecycle safety and a single authoritative application clock; a configurable lease duration and an explicit authorized `FAILED` retry operation remain deferred:
 
@@ -446,7 +481,7 @@ SSRF protection **must exist before any external URL fetching is implemented** (
 - **HTTPS-only where appropriate** — user-supplied policy URLs are restricted to https.
 - **DNS resolution checks** — the resolved address, not just the hostname, is validated before connecting.
 - **Block loopback / private / link-local addresses** — resolved IPs in loopback, private, link-local, and other non-routable ranges are rejected.
-- **Revalidate redirects** — every redirect target is re-validated with the same rules; redirects cannot be used to bypass the guard.
+- **Redirects are never followed** — the fetcher uses `Redirect.NEVER`, so a 3xx response is a fetch failure and cannot be used to bypass the guard.
 - **Connection/read timeouts** — bounded connection and read times so a hostile server cannot hold the worker.
 - **Response-size limits** — maximum response size enforced during streaming, not after download.
 
@@ -486,7 +521,7 @@ All REST APIs are versioned under **`/api/v1`**. The following surface mixes IMP
 | POST | `/api/v1/me/notifications/{id}/read` | Mark a notification read | 10B-2B (IMPLEMENTED) |
 | GET | `/api/v1/me/audit-events` | The user's audit trail | 11 (IMPLEMENTED, Phase 11D: self-scoped, newest-first, read-only); paginated per the feed convention below (13-B) |
 
-Feed pagination convention (IMPLEMENTED, Phase 13-B, see DECISIONS.md ADR-026): the eight listing endpoints above accept `?page=` (default 0) and `?size=` (default 20, maximum 100) and return a bare JSON array with no envelope and no total count. Out-of-range values (`page < 0`, `size < 1`, `size > 100`) and malformed numerics are 400 `application/problem+json`; empty pages are `200 []`. Existing per-feed ordering is preserved, with the single approved refinement that both notification feeds order by `createdAt DESC, id DESC` (the id tie-break keeps pages deterministic across equal timestamps). OFFSET deep-page cost is an accepted limitation; keyset/cursor pagination is deferred.
+Feed pagination convention (IMPLEMENTED, Phase 13-B, see DECISIONS.md ADR-026): the nine listing endpoints above (policies, policy checks, policy versions, policy changes, impact assessments, recommendations, notifications, unread notifications, audit events) accept `?page=` (default 0) and `?size=` (default 20, maximum 100) and return a bare JSON array with no envelope and no total count. Out-of-range values (`page < 0`, `size < 1`, `size > 100`) and malformed numerics are 400 `application/problem+json`; empty pages are `200 []`. Existing per-feed ordering is preserved, with the single approved refinement that both notification feeds order by `createdAt DESC, id DESC` (the id tie-break keeps pages deterministic across equal timestamps). OFFSET deep-page cost is an accepted limitation; keyset/cursor pagination is deferred.
 
 Policy overview read surface (IMPLEMENTED, Phase 17-A, see DECISIONS.md ADR-036): authenticated `GET /api/v1/policies/{policyId}/overview` returns one JSON object — no envelope, no array, **no pagination** (it is a single resource, so no `?page`/`?size` and no `FeedPagination`) — that answers "what is this policy's state right now" in one call instead of four. It carries the owned policy row with `PolicyResponse` semantics plus the exact persisted `nextCheckAt`, and three latest-fact blocks: `latestVersion` (the highest persisted `versionNumber`, exposing `versionNumber`/`contentHash`/`observedAt` only), `latestCheck` (the newest `PolicyFetchAttempt` under `startedAt DESC, id DESC`, rendered verbatim including live `PENDING`/`IN_PROGRESS` rows with null `durationMs`/`completedAt` and `failureKind` only on `FAILED`), and `latestImpact` (the newest persisted `ImpactAssessment` belonging to this policy **and** the authenticated owner, exposing `aggregateScore`/`band`/`assessedAt` exactly as stored). **Nothing is derived or invented:** a policy with no version, no attempt, or no assessment reports that block as JSON `null` — never a zero score, an empty band, an epoch timestamp, or a fabricated `NONE` band — and scoring is never recomputed and no assessment is ever created by a read. Selection never substitutes: the latest check's status is not the policy's status, the latest version is not the latest check, current recommendations are not historical ones. Ownership uses the single-resource convention (owned → `200`, unknown/foreign → `404` `Resource not found` via the existing `NoSuchElementException` mapping, malformed UUID → existing 400, missing/invalid JWT → existing 401) — deliberately unlike the sibling `checks`/`versions`/`changes` listings, which return an empty page for foreign rows, because a single resource has nothing to list and 404-vs-200 is exactly what distinguishes "not yours" from "no history yet". **Archived owned policies stay fully readable** (`status` renders as `ARCHIVED`, historical latest facts remain visible, the frozen pre-archive `nextCheckAt` is reported verbatim); the read never reactivates, fetches, creates an attempt/assessment/recommendation/notification, reschedules, or touches archive/reactivation code. **Strictly read-only and silent:** no writes, no observation, no scheduler, no fan-out, **no audit event** (nothing reserved, no `AuditEventType` value, no audit migration; V23 stays the CHECK head). **Performance:** exactly four constant queries per request — owner-scoped policy, latest version, latest check, latest impact — independent of how much history the policy has, with one entity load each and no N+1, no history join/fetch/count, no `EntityGraph`/`FetchType`/EAGER change, and no new index or migration (existing V9 `idx_attempt_policy_started` and the assessment/version indexes serve the patterns). Rate limiting reuses the existing authenticated per-user `api` tier with the unchanged 429 + `Retry-After` behavior.
 
@@ -510,8 +545,7 @@ The pipeline's determinism is the system's core asset, so testing is built aroun
 ### Strategy
 
 - **Deterministic unit tests.** Engines (diff, concept matching, impact, recommendations) are plain Java where practical and tested without a Spring context. Majority of the suite; fast and stable.
-- **Fixed fixtures.** Realistic sample policy pages (v1 and a v2 with planted changes: one modified, one added, one removed, one moved section) plus edge cases (no headings, empty document, entity/whitespace noise) live under test resources and are checked in.
-- **Golden expectations.** Golden normalized text, golden section extraction, golden diffs, golden impact assessments, and golden recommendations are checked in as expected outputs. A test failure against a golden file is a reviewed, deliberate change — never a silent behavior drift.
+- **Fixed fixtures / golden expectations (as implemented).** Deterministic engines are pinned by inline characterization and golden tests (e.g. the V1→V2 privacy-policy diff fixture in `PolicyDiffGoldenTest`, exact SHA-256 vectors, frozen recommendation-rule pins) rather than checked-in fixture files; there are no section-extraction fixtures because section extraction does not exist. A failure against a pinned expectation is a reviewed, deliberate change — never silent behavior drift.
 - **Testcontainers PostgreSQL tests.** Repository and versioning behavior is tested against real PostgreSQL, because immutability, monotonic version numbers, and concurrency claims must be verified against the actual engine. **No H2** — in-memory substitutes cannot validate the behavior that matters.
 - **WebMvcTest controller tests.** Slice tests for DTO binding, validation, status codes, and problem+json error handling.
 - **Full application context smoke test.** One test boots the entire context to catch wiring and configuration regressions.
@@ -523,12 +557,12 @@ The pipeline's determinism is the system's core asset, so testing is built aroun
 | Area | What is pinned |
 | --- | --- |
 | URL validation | Scheme/host rules, rejected inputs, exact error semantics |
-| SSRF protection | Blocked address ranges (loopback/private/link-local), redirect re-validation, timeout and size enforcement |
+| SSRF protection | Blocked address ranges (loopback/private/link-local/CGNAT/TEST-NET/ULA/documentation), redirects never followed, timeout and size enforcement |
 | Normalization idempotency | `normalize(normalize(x)) == normalize(x)`; equivalence of presentation variants; boundary between noise and content |
 | SHA-256 | Literal hash characterization tests — known inputs assert exact hex digests, so algorithm drift fails the build |
 | Duplicate detection | Identical content creates no version; changed content creates one; attempt recorded as `SKIPPED_UNCHANGED` |
-| Section matching | Same fingerprint → unchanged; same title/different content → modified; position-only differences → moved; unmatched → added/removed |
-| Added/removed/modified/moved changes | Golden diff of fixture v1 → v2 yields exactly the planted change set with correct types, references, and ordering |
+| Line diff (no section matching) | Identical normalized text → unchanged; 1−1 hunk → MODIFIED; other hunks → primitive ADDED/REMOVED; reordered content diffs as remove+add (no MOVED) |
+| Added/removed/modified changes | Golden V1→V2 diff pins exactly 3 MODIFIED changes with exact old/new text, types, references, and ordering |
 | Concept matching | Positive/negative pattern cases per concept, multiple concepts per change, deterministic output ordering |
 | Impact scoring | Table-driven: seeded profile × golden change set → exact score and exact breakdown; boundary cases (zero sensitivity, no matches) |
 | Recommendation rules | Condition → expected recommendation per rule; ranking, deduplication, and idempotency |
@@ -573,6 +607,8 @@ Implementation proceeds through the approved roadmap below. Phases are **vertica
 | 13 | **Production Hardening** | Rate limiting; observability (Actuator); query indexes via Flyway migrations; Dockerization and deployment decisions. *New dependencies: Actuator; rate-limiting library if needed.* Delivered incrementally: **13-A/13-B/13-C IMPLEMENTED** (indexes, pagination, rate limiting); **13-D IMPLEMENTED** (minimal Actuator health/info per ADR-027, locked security headers, deny-by-default CORS, preflight-only rate-limit bypass — see DECISIONS.md ADR-027); **13-E IMPLEMENTED** (containerized local deployment per ADR-028: multi-stage image, Compose PostgreSQL stack, env-only secrets, 401-asserting healthchecks, optional off-by-default Ollama profile — see DECISIONS.md ADR-028); **13-F IMPLEMENTED** (feed N+1 mitigation on the paged paths only: fetch-join `newVersion` + `previousVersion` for assessments, `assessment` + `newVersion` for notifications/unread; no `FetchType`/EAGER change, no migration, no response/pagination/isolation change). |
 
 Current position: **Phase 13 complete (13-A through 13-F), Phase 14-A complete** (refresh-token authentication lifecycle; see PROJECT_STATUS.md and DECISIONS.md ADR-029), **Phase 14-B/14-C complete**, and **Phase 15-A/1 DECIDED** (logout & session revocation contract in DECISIONS.md ADR-031) **and Phase 15-A/2 IMPLEMENTED** (logout endpoints, revocation service, V21 audit widening; see PROJECT_STATUS.md) **and Phase 15-B/1 DECIDED** (refresh-reuse audit contract in DECISIONS.md ADR-032) **and Phase 15-B/2 IMPLEMENTED** (reuse exception, V22 audit widening, refresh-controller catch-and-audit; see PROJECT_STATUS.md) **and Phase 16-A/1 DECIDED** (policy reactivation contract in DECISIONS.md ADR-033) **and Phase 16-A/2 IMPLEMENTED** (reactivation predicate/service/endpoint, V23 audit widening; see PROJECT_STATUS.md) **and Phase 16-B/1 DECIDED** (manual policy check contract in DECISIONS.md ADR-034) **and Phase 16-B/2 IMPLEMENTED** (check facade/endpoint/DTO, archived-guard and claim/fetch-failure handler entries; see PROJECT_STATUS.md) **and Phase 16-C/1 DECIDED** (policy check history contract in DECISIONS.md ADR-035) **and Phase 16-C IMPLEMENTED** (check-history repository overload, read service, DTO, and endpoint; see PROJECT_STATUS.md) **and Phase 17-A/1 DECIDED** (policy overview read surface in DECISIONS.md ADR-036) **and Phase 17-A IMPLEMENTED** (overview read service, DTO, endpoint, and two latest-fact repository lookups; see PROJECT_STATUS.md).
+
+**Later work beyond the table above (see PROJECT_STATUS.md Current State):** Phase 18-B Google Sign-In (ADR-037) was implemented and then **removed in Phase 21-C** (ADR-038; email/password is the only sign-in path, historical V25–V27 artifacts retained); Phase 18-C completed the real-data dashboard; Phases 19–20 delivered the landing page and shared frontend design system; the Phase 6 fan-out recovery (durable V28 tasks, claim/lease reconciliation, archive cancellation through Batch 4) is implemented per §25/ADR-016 refinement, with the reconciler disabled by default. The application is a feature-complete release candidate verified locally (Flyway V1–V28), not hosted in production.
 
 
 
