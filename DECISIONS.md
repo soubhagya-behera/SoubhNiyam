@@ -30,6 +30,8 @@ Decisions listed here are approved. Proposals that have not been approved are ma
 
 **Decision:** Policy analysis and impact scoring must work without an LLM. The deterministic pipeline (Fetch → Normalize → Section → Fingerprint → Diff → Classify → Concept Match → Impact → Personalized Assessment → Recommendation → Notification) is authoritative. Any AI integration is limited to an advisory explanation layer.
 
+> **Historical stage-name note:** "Section" and "Classify" above are the original planned stage names. The implemented pipeline is fetch → Jsoup leaf-block extraction → normalize → SHA-256 fingerprint → LCS line diff → concept match → system/personalized scoring → recommendation → notification (see ARCHITECTURE.md status table). The determinism decision itself is unchanged.
+
 **Consequences:**
 
 - Reproducibility, testability, and predictable behavior; no mandatory paid AI dependency.
@@ -344,7 +346,7 @@ Rules remain code-defined and versioned (`RECOMMENDATION_RULES_VERSION = 1`) and
 - Until authentication lands, ownership is assigned by explicit user ID at the service boundary; user-data isolation continues to rest on explicit-`userId` service calls, not on a principal.
 - Phase 10B-2 (authenticated notification REST feed) builds directly on this slice: it adds HTTP delivery of the records created here, without touching the fan-out contract.
 
-### ADR-016 refinement — Durable fan-out recovery (implemented through Phase 6 Batch 3)
+### ADR-016 refinement — Durable fan-out recovery (implemented through Phase 6 Batch 4)
 
 **Status:** Implemented through Phase 6 Batch 4; a configurable lease duration and an explicit authorized `FAILED` retry operation remain deferred.
 
@@ -678,7 +680,7 @@ Rules remain code-defined and versioned (`RECOMMENDATION_RULES_VERSION = 1`) and
 **Decision:**
 
 1. Actuator is `org.springframework.boot:spring-boot-starter-actuator` only (parent-managed version, Java 17 compatible). No Micrometer registries, no Prometheus, no tracing, no custom `HealthIndicator`, no health groups, no `build-info`, no separate management port — same application port, default `/actuator` base path.
-2. Web exposure is exactly `health` plus `info` (`management.endpoints.web.exposure.include=health,info`); `env`, `beans`, `metrics`, `mappings`, and every other endpoint stay unexposed (404). `management.endpoint.health.show-details=never`: the body is `{"status":"UP"}` only, with no component detail for any caller.
+2. Web exposure is exactly `health` plus `info` (`management.endpoints.web.exposure.include=health,info`); `env`, `beans`, `metrics`, `mappings`, and every other endpoint stay unexposed (404). `management.endpoint.health.show-details=never` is configured, so no component detail is shown for any caller. The exposure test verifies the health `status` field is `UP` and that the body contains no `components` element; the exact authenticated runtime response shape (in particular whether a `groups` field is present) has not been re-verified and is not asserted here.
 3. Health and info stay behind the existing authenticated-by-default chain (`anyRequest().authenticated()` already covers `/actuator/**`; no `permitAll`). Missing/invalid JWTs reuse the existing 401 entry point. External unauthenticated probing stays a 13-E Docker decision.
 4. Security headers are set explicitly in `SecurityConfig` with the locked literal values below; tests assert exact strings:
    - `X-Content-Type-Options: nosniff`
@@ -985,7 +987,7 @@ Rules remain code-defined and versioned (`RECOMMENDATION_RULES_VERSION = 1`) and
 
 ## ADR-037 — Google Sign-In via OIDC Without Changing the Application Credential (Phase 18-B)
 
-**Status:** Accepted and implemented in this slice.
+**Status:** Accepted (Phase 18-B) — **Superseded by ADR-038** (Phase 21-C removal of Google Sign-In). Retained below as the historical Phase 18-B design; it does not describe current behaviour.
 
 **Context:** Sign-in currently means email + password only (Phase 8A/8B, ADR-017/ADR-018) with the Phase 14-A refresh lifecycle (ADR-029) and Phase 15-A logout semantics (ADR-031). Users expect a "Continue with Google" path, but the application's JWT (Nimbus HS256, `sub` = local User UUID) is the only API credential, the refresh-token rotation/reuse machinery is load-bearing, and several attractive shortcuts would quietly break the model: trusting a client-supplied email, merging accounts on email-string equality, putting tokens in redirect URLs, creating an HTTP session for OAuth state, or adopting Supabase Auth / cookie sessions. Google configuration (client id/secret) must also stay out of Git and out of the default boot path, because most local runs and every existing test boot without Google credentials.
 
@@ -1008,4 +1010,26 @@ Rules remain code-defined and versioned (`RECOMMENDATION_RULES_VERSION = 1`) and
 - Google users are first-class local users with the same JWT, rotation, reuse detection, logout, audit, and rate-limit guarantees as password users — one credential model, two entry paths — while anonymous collisions learn nothing beyond the generic conflict and no account is ever merged without proof.
 - The OAuth surface is small and isolated (one controller, one success bridge, one cookie repository, one completion service/table); without credentials the application behaves exactly as before, so Google can ship disabled-by-default and be enabled per environment.
 - The audit catalog grows by exactly one code with the established CHECK-widening pattern, and the migration pins move V24 → V27 following the project's version-bump convention.
+
+---
+
+## ADR-038 — Google Sign-In Removal (Phase 21-C)
+
+**Status:** Accepted (records the Phase 21-C removal; supersedes ADR-037)
+
+**Context:** Phase 18-B implemented Google Sign-In via OIDC exactly as recorded in ADR-037 (commit `c16c581` "feat: add Google OAuth authentication", Flyway V25–V27, `spring-boot-starter-oauth2-client`, start/complete endpoints, frontend callback page and buttons). In Phase 21-C the active Google flow was removed in commit `1f23ae5` "refactor: remove Google OAuth authentication" (ancestor of `main`): the OAuth2 client dependency, Google controllers/services/completion machinery, OAuth wiring in `SecurityConfig`, the frontend callback page/buttons/routes, and the Google authentication tests were deleted, while ARCHITECTURE.md/DEVELOPMENT.md were relabelled "REMOVED, Phase 21-C". That commit did not amend this file, leaving ADR-037 readable as current — the gap this record closes. **The available Git history establishes what was removed but does not record the rationale for removal; no rationale is invented here.** This ADR records the removal decision and its data-retention consequences so the historical record is unambiguous.
+
+**Decision:**
+
+1. There is no active Google OAuth/OIDC flow. The backend contains no `spring-boot-starter-oauth2-client` dependency, no Google authorization/callback endpoints (`/api/v1/auth/google/start`, `/api/v1/auth/google/complete`, `/oauth2/**`, `/login/oauth2/**`), and no Google identity/completion services; the frontend has no Google callback route or sign-in buttons, and the Vite proxy forwards only `/api`. Email/password (Phase 8A/8B, ADR-017/ADR-018) with the Phase 14-A refresh lifecycle (ADR-029) is the only sign-in path.
+2. Historical database and audit artifacts are retained solely to preserve existing data and audit history, and are not used by active code: `app_user.google_sub` (V25, nullable, mapped insert-only on `User`), the `auth_google_completion` table (V26), and the `AUTH_GOOGLE_LOGIN_SUCCEEDED` audit code (V27 CHECK; enum retained for existing rows, no active path emits it). The frontend audit-feed label for that historical code ("Signed in with Google") is likewise historical rendering only.
+3. Existing Google-only rows (`password_hash = NULL`) cannot password-login; no account merging, linking, or password-reset-for-Google-users behaviour is introduced by this removal.
+4. Re-enabling Google authentication (or any external OAuth/OIDC provider) requires a new ADR decided before implementation, per DEVELOPMENT.md rule 23. ADR-037's design may be consulted as history but does not authorise re-enablement.
+
+**Consequences:**
+
+- ADR-037 is superseded for behaviour purposes and retained as the accurate Phase 18-B historical record; readers must not implement from it as current design.
+- Boot and tests require no Google credentials, client registration, redirect URIs, or proxy forwarded-header configuration for authentication.
+- Historical audit rows carrying `AUTH_GOOGLE_LOGIN_SUCCEEDED` remain verifiable under the frozen V27 catalog (ADR-023); the chain protocol is unchanged.
+- If Google sign-in is ever wanted again, the new ADR must re-decide identity resolution, schema use of the retained columns, and deployment configuration rather than silently restoring the deleted code.
 
