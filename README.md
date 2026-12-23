@@ -51,9 +51,10 @@ recommendation and an in-app notification when something actionable changed.
 
 ### The product surface
 
-There are no committed screenshots in this repository, so this README does not
-invent any. The real product is a public landing page plus an authenticated
-workspace (routes verified in `frontend/src/app/AppRoutes.tsx`):
+Real screenshots of the product surface are included [below](#screenshots); the
+authenticated views use a dedicated QA fixture account and clearly labelled
+controlled documents. The real product is a public landing page plus an
+authenticated workspace (routes verified in `frontend/src/app/AppRoutes.tsx`):
 
 | Surface | Route | What happens there |
 | --- | --- | --- |
@@ -73,14 +74,16 @@ traceable in the audit feed.
 
 ### Screenshots
 
-<!-- Screenshots pending: insert the real product screenshots supplied by the
-maintainer here, in the requested order. Do not use generated, downloaded,
-stock, or otherwise fabricated images, and do not commit placeholder files. -->
+Eight real captures of the running product, taken at a 1600×900 viewport. The
+authenticated views use a dedicated demo account with clearly labelled QA
+fixture policies; no real customer or vendor policy data is shown.
 
-> **Screenshots coming soon.** Real screenshots of the landing page and the
-> authenticated workspace will be added here once they are supplied. None are
-> committed yet, so none are shown — the landing page's own preview panels are
-> clearly-labelled illustrative sample data, not product screenshots.
+| | |
+| :--- | :--- |
+| ![Landing page](docs/screenshots/01-landing.png) <br><br> **Landing page.** Product positioning, workflow preview and trust cues. | ![Dashboard overview](docs/screenshots/02-dashboard.png) <br><br> **Dashboard overview.** Tracked policies, detected changes, assessments and open recommendations at a glance. |
+| ![Policies directory](docs/screenshots/03-policies.png) <br><br> **Policies directory.** Tracked documents with status, monitoring state and last-check context. | ![Policy detail with expanded version diff](docs/screenshots/04-policy-diff.png) <br><br> **Policy detail.** Expanded v1 → v2 comparison showing the four detected line changes. |
+| ![Impact assessment](docs/screenshots/05-assessment.png) <br><br> **Impact assessment.** Score, CRITICAL band, scoring rationale and highest-scoring factor. | ![Recommendation detail](docs/screenshots/06-recommendation.png) <br><br> **Recommendation detail.** Deterministic guidance with rationale and concrete next steps. |
+| ![Privacy profile](docs/screenshots/07-privacy-profile.png) <br><br> **Privacy profile.** Per-concept sensitivity settings (0–5) that personalize future assessments. | ![Account activity](docs/screenshots/08-activity.png) <br><br> **Account activity.** Append-only audit feed of policy registrations and privacy-preference changes. |
 
 ---
 
