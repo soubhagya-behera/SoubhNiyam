@@ -219,6 +219,30 @@ class PolicyObservationServiceTest {
 	}
 
 	@Test
+	void extractionLimitFailureIsRecordedAsPermanentAndRethrown() {
+		Policy policy = registeredPolicy("Acme Privacy Policy", "https://example.com/privacy");
+		String html = "<html>deep</html>";
+		PolicyFetchException limitFailure =
+				new PolicyFetchException("HTML content exceeded maximum traversal depth of 256");
+		when(policyRepository.findById(policy.getId())).thenReturn(Optional.of(policy));
+		when(fetcher.fetch(policy.getUrl()))
+				.thenReturn(new FetchResult(policy.getUrl(), 200, "text/html", html));
+		when(extractor.extract(html)).thenThrow(limitFailure);
+		PolicyFetchAttempt attempt = startedAttempt(policy);
+		when(attemptService.markFailed(any(), eq(200), eq(byteLength(html)),
+				eq(limitFailure.getMessage()), eq(PolicyFetchFailureKind.PERMANENT)))
+				.thenReturn(attempt);
+		givenScheduleTransaction();
+
+		Throwable thrown = catchThrowable(() -> service.observe(policy.getId()));
+
+		assertThat(thrown).isSameAs(limitFailure);
+		verify(attemptService).markFailed(any(), eq(200), eq(byteLength(html)),
+				eq(limitFailure.getMessage()), eq(PolicyFetchFailureKind.PERMANENT));
+		verifyNoInteractions(persistenceService);
+	}
+
+	@Test
 	void normalizationFailurePropagatesAndSkipsHasherAndPersistence() {
 		Policy policy = registeredPolicy("Acme Privacy Policy", "https://example.com/privacy");
 		when(policyRepository.findById(policy.getId())).thenReturn(Optional.of(policy));

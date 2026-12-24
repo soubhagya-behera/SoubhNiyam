@@ -10,6 +10,7 @@ FROM maven:3.9-eclipse-temurin-17 AS build
 WORKDIR /src
 COPY pom.xml mvnw mvnw.cmd ./
 COPY .mvn/ .mvn/
+RUN chmod +x mvnw
 RUN ./mvnw -q -B dependency:go-offline
 COPY src/ src/
 RUN ./mvnw -q -B -DskipTests package
@@ -39,4 +40,4 @@ USER 65532
 HEALTHCHECK --interval=30s --timeout=5s --retries=3 --start-period=60s \
 	CMD sh -c 'code=$(curl -s -o /dev/null -w "%{http_code}" --max-time 4 http://127.0.0.1:8080/actuator/health); test "$code" = "401" -o "$code" = "200"'
 
-ENTRYPOINT ["sh", "-c", "java $JAVA_OPTS -jar /app/app.jar"]
+ENTRYPOINT ["sh", "-c", "exec java $JAVA_OPTS -jar /app/app.jar"]

@@ -182,4 +182,69 @@ class SsrfAddressValidatorTest {
 		InetAddress addr = InetAddress.getByName(ip);
 		assertThat(SsrfAddressValidator.isBlocked(addr)).isTrue();
 	}
+
+	@ParameterizedTest
+	@ValueSource(strings = {
+			"192.0.0.1",
+			"192.0.0.255",
+			"240.0.0.1",
+			"255.255.255.254",
+			"255.255.255.255"
+	})
+	void reservedIPv4IsBlocked(String ip) throws Exception {
+		InetAddress addr = InetAddress.getByName(ip);
+		assertThat(SsrfAddressValidator.isBlocked(addr)).isTrue();
+	}
+
+	@Test
+	void addressAfterReservedIPv4RangesIsAllowed() throws Exception {
+		InetAddress addr = InetAddress.getByName("192.0.1.1");
+		assertThat(SsrfAddressValidator.isBlocked(addr)).isFalse();
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = {
+			"64:ff9b::1",
+			"100::1",
+			"2001::1",
+			"2001:0:4136:e378:8000:63bf:3fff:fdd2",
+			"2002:0808:0808::1"
+	})
+	void additionalReservedIPv6RangesAreBlocked(String ip) throws Exception {
+		InetAddress addr = InetAddress.getByName(ip);
+		assertThat(SsrfAddressValidator.isBlocked(addr)).isTrue();
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = {
+			"64:ff9b:1::1",
+			"64:ff9b:1:abcd::1"
+	})
+	void nat64LocalUsePrefixIsBlocked(String ip) throws Exception {
+		InetAddress addr = InetAddress.getByName(ip);
+		assertThat(SsrfAddressValidator.isBlocked(addr)).isTrue();
+	}
+
+	@Test
+	void nat64LocalUsePrefixNeighborOutsideRangeIsAllowed() throws Exception {
+		InetAddress addr = InetAddress.getByName("64:ff9b:2::1");
+		assertThat(SsrfAddressValidator.isBlocked(addr)).isFalse();
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = {
+			"::ffff:127.0.0.1",
+			"::ffff:10.0.0.1",
+			"::ffff:169.254.1.1"
+	})
+	void ipv4MappedPrivateAddressesAreBlocked(String ip) throws Exception {
+		InetAddress addr = InetAddress.getByName(ip);
+		assertThat(SsrfAddressValidator.isBlocked(addr)).isTrue();
+	}
+
+	@Test
+	void ipv4MappedPublicAddressIsAllowed() throws Exception {
+		InetAddress addr = InetAddress.getByName("::ffff:8.8.8.8");
+		assertThat(SsrfAddressValidator.isBlocked(addr)).isFalse();
+	}
 }

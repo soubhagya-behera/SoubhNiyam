@@ -102,6 +102,10 @@ public final class SsrfAddressValidator {
 		if (b0 == 192 && b1 == 0 && b2 == 2) {
 			return true;
 		}
+		// 192.0.0.0/24 IETF protocol assignments
+		if (b0 == 192 && b1 == 0 && b2 == 0) {
+			return true;
+		}
 		// 198.51.100.0/24 TEST-NET-2
 		if (b0 == 198 && b1 == 51 && b2 == 100) {
 			return true;
@@ -116,6 +120,10 @@ public final class SsrfAddressValidator {
 		}
 		// 198.18.0.0/15 benchmarking
 		if (b0 == 198 && (b1 == 18 || b1 == 19)) {
+			return true;
+		}
+		// 240.0.0.0/4 reserved (includes limited broadcast 255.255.255.255)
+		if (b0 >= 240) {
 			return true;
 		}
 		return false;
@@ -133,10 +141,48 @@ public final class SsrfAddressValidator {
 		if (b0 == 0x20 && b1 == 0x01 && (bytes[2] & 0xFF) == 0x0d && (bytes[3] & 0xFF) == 0xb8) {
 			return true;
 		}
+		// 64:ff9b:1::/48 NAT64 local-use prefix
+		if (b0 == 0x00 && b1 == 0x64 && (bytes[2] & 0xFF) == 0xff
+				&& (bytes[3] & 0xFF) == 0x9b && bytes[4] == 0x00
+				&& (bytes[5] & 0xFF) == 0x01) {
+			return true;
+		}
+		// 64:ff9b::/96 NAT64 well-known prefix
+		if (b0 == 0x00 && b1 == 0x64 && (bytes[2] & 0xFF) == 0xff
+				&& (bytes[3] & 0xFF) == 0x9b && allZero(bytes, 4, 12)) {
+			return true;
+		}
+		// 100::/64 discard-only prefix
+		if (b0 == 0x01 && b1 == 0x00 && allZero(bytes, 2, 8)) {
+			return true;
+		}
+		// 2001::/32 Teredo
+		if (b0 == 0x20 && b1 == 0x01 && bytes[2] == 0x00 && bytes[3] == 0x00) {
+			return true;
+		}
+		// 2002::/16 6to4
+		if (b0 == 0x20 && b1 == 0x02) {
+			return true;
+		}
+		// ::ffff:0:0/96 IPv4-mapped — evaluate the embedded IPv4 address
+		if (allZero(bytes, 0, 10) && (bytes[10] & 0xFF) == 0xff && (bytes[11] & 0xFF) == 0xff) {
+			return isBlockedIPv4(new byte[] {
+					bytes[12], bytes[13], bytes[14], bytes[15]
+			});
+		}
 		// :: (unspecified) handled by isAnyLocalAddress
 		// ::1 handled by isLoopbackAddress
 		// fe80::/10 handled by isLinkLocalAddress
 		// ff00::/8 handled by isMulticastAddress
 		return false;
+	}
+
+	private static boolean allZero(byte[] bytes, int fromInclusive, int toExclusive) {
+		for (int i = fromInclusive; i < toExclusive; i++) {
+			if (bytes[i] != 0) {
+				return false;
+			}
+		}
+		return true;
 	}
 }

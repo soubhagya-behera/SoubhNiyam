@@ -20,7 +20,7 @@ own sensitivity settings, with a deterministic recommendation for what to do nex
 ![Tailwind CSS 4](https://img.shields.io/badge/Tailwind_CSS-4-06B6D4?style=for-the-badge&logo=tailwindcss&logoColor=white)
 ![Flyway](https://img.shields.io/badge/Flyway-migrations_V1--V28-CC0200?style=for-the-badge&logo=flyway&logoColor=white)
 
-[Overview](#overview) · [Screenshots](#screenshots) · [Pipeline](#the-deterministic-pipeline) · [Features](#features) · [Architecture](#architecture) · [Security](#security--privacy) · [Quick start](#quick-start) · [Configuration](#configuration) · [API](#api-map) · [Testing](#testing) · [Status](#status--limitations) · [Documentation](#documentation)
+[Overview](#overview) · [Screenshots](#screenshots) · [Pipeline](#the-deterministic-pipeline) · [Features](#features) · [Architecture](#architecture) · [Security](#security--privacy) · [Quick start](#quick-start) · [Configuration](#configuration) · [API](#api-map) · [Testing](#testing) · [Status](#status--limitations) · [Documentation](#documentation) · [License](#license)
 
 </div>
 
@@ -264,7 +264,7 @@ absolute guarantees are claimed.
 | Area | Control |
 | --- | --- |
 | SSRF | Every fetch validates **all** resolved addresses before connecting and blocks non-public ranges (loopback, private, link-local, CGNAT, multicast, TEST-NET, IPv6 ULA/documentation, …). Redirects are never followed. A documented residual DNS-rebinding/TOCTOU limitation remains with the JDK HTTP client. |
-| Fetch bounds | 5s connect / 10s request timeouts; 1 MiB response cap enforced by `Content-Length` pre-check plus bounded streaming — oversized responses fail entirely, never partially. |
+| Fetch bounds | 5s connect / 10s request and body-read timeouts; 1 MiB response cap enforced by `Content-Length` pre-check plus bounded streaming — oversized responses fail entirely, never partially. |
 | Authentication | Stateless Bearer JWTs (HS256, Nimbus JOSE), 15-min access tokens by default; BCrypt password hashing; generic login failures. |
 | Refresh tokens | Rotating, single-use, stored hashed; reuse of a consumed token is detected and revokes the whole token family. Absolute 30-day default lifetime, no sliding renewal. Logout and logout-all revoke. |
 | Authorization | Per-user ownership on every read/write; foreign ids return `404`. Deny-by-default filter chain; errors are RFC 7807 `application/problem+json`. |
@@ -280,7 +280,7 @@ absolute guarantees are claimed.
 
 - **Refresh rotation:** each rotation atomically consumes the presented token in one short transaction and issues its replacement; presenting an already-consumed, revoked, or racing-loser token is treated as reuse and revokes every live token in the family before the uniform error is raised. Raw tokens are never logged or stored — only SHA-256 hashes persist.
 - **Rate-limit defaults (ADR-025):** per 1-minute window — auth 10/min per IP · refresh 10/min per IP · explanations 10/min per user · general API 600/min per user · anonymous 60/min per IP. Buckets are in-process; `X-Forwarded-For` is never trusted.
-- **SSRF ranges blocked:** loopback, RFC-1918 private, link-local, CGNAT (`100.64.0.0/10`), unspecified, multicast, TEST-NETs (`192.0.2.0/24`, `198.51.100.0/24`, `203.0.113.0/24`), and IPv6 loopback/link-local/ULA (`fc00::/7`)/documentation (`2001:db8::/32`). Any single non-public resolved address rejects the fetch. The residual DNS-rebinding (TOCTOU) race between validation and connect is documented in `SsrfGuard` — a known limitation, not a silent gap.
+- **SSRF ranges blocked:** loopback, RFC-1918 private, link-local, CGNAT (`100.64.0.0/10`), unspecified, multicast, TEST-NETs (`192.0.2.0/24`, `198.51.100.0/24`, `203.0.113.0/24`), reserved/broadcast (`192.0.0.0/24`, `240.0.0.0/4`), and IPv6 loopback/link-local/ULA (`fc00::/7`)/documentation (`2001:db8::/32`)/NAT64 (`64:ff9b::/96`)/discard (`100::/64`)/Teredo (`2001::/32`)/6to4 (`2002::/16`)/NAT64 local-use (`64:ff9b:1::/48`)/IPv4-mapped private ranges (`::ffff:0:0/96`). Any single non-public resolved address rejects the fetch. The residual DNS-rebinding (TOCTOU) race between validation and connect is documented in `SsrfGuard` — a known limitation, not a silent gap.
 - **Audit chain (ADR-023):** canonical format v1 — version, event type, actor, resource, microsecond UTC timestamp, metadata JSON, and previous hash, escaped and pipe-joined, then SHA-256 hashed (lowercase hex). Verification recomputes the chain from persisted rows.
 - **Transport headers (ADR-027):** locked CSP (`default-src 'none'`), `Referrer-Policy: no-referrer`, frame denial, and HSTS on secure requests only. CORS preflight `OPTIONS /api/**` is permitted so browsers are not blocked by auth, while actual requests remain JWT-gated.
 
@@ -375,12 +375,12 @@ never commit them, never log them.
 | `POSTGRES_USER` | PostgreSQL user (Compose `db` + backend datasource) | **Required** | From `.env`; Compose fails fast if unset |
 | `POSTGRES_PASSWORD` | PostgreSQL password | **Required** | Use a long random value |
 | `SECURITY_JWT_SECRET` | HS256 signing secret | **Required** | ≥32 UTF-8 bytes; blank/missing/short fails fast at startup |
-| `APP_CORS_ALLOWED_ORIGINS` | Comma-separated exact browser origins | Optional | Empty = cross-origin denied. No wildcards/paths; applies to `/api/**` only. **Under Compose this must be uncommented/added in `compose.yaml` backend `environment:` — setting it in `.env` alone has no effect** (see note below) |
+| `APP_CORS_ALLOWED_ORIGINS` | Comma-separated exact browser origins | Optional | Empty = cross-origin denied. No wildcards/paths; applies to `/api/**` only. **Wired from `.env` into Compose `backend` `environment:`** (optional; empty default keeps CORS denied) |
 | `AI_ENABLED` | Enable Ollama explanations | Optional | `false` |
 | `AI_BASE_URL` | Ollama base URL | Optional | `http://localhost:11434` in Compose defaults; use `http://ollama:11434` with the `ai` profile |
 | `AI_MODEL` | Ollama model name | Optional | `llama3.1` (must be pulled into the Ollama service first) |
 | `VITE_API_BASE_URL` (frontend) | Absolute backend origin for deployments | Optional | Empty locally → Vite dev proxy to `:8080`; set exact origin + CORS allow-list entry for deployments |
-| `MONITORING_CHECK_INTERVAL`, `RATE_LIMIT_ENABLED` | Backend environment overrides (shown **commented out** in `compose.yaml`) | Optional | Check interval default `PT24H`; rate limiting on by default. **Under Compose, uncomment/add these in `compose.yaml` backend `environment:` to apply them — putting them in `.env` alone does not reach the backend container** (only `POSTGRES_*`, `SECURITY_JWT_SECRET`, and `AI_*` are wired through from `.env` by default) |
+| `MONITORING_CHECK_INTERVAL`, `RATE_LIMIT_ENABLED` | Backend environment overrides (shown **commented out** in `compose.yaml`) | Optional | Check interval default `PT24H`; rate limiting on by default. **Under Compose, uncomment/add these in `compose.yaml` backend `environment:` to apply them — putting them in `.env` alone does not reach the backend container** (only `POSTGRES_*`, `SECURITY_JWT_SECRET`, `APP_CORS_ALLOWED_ORIGINS`, and `AI_*` are wired through from `.env` by default) |
 
 Operational tuning (retry/backoff, stale recovery timeouts, fan-out
 reconciliation, rate-limit bucket sizes, JWT TTLs) lives in
@@ -526,12 +526,13 @@ cd frontend && npm run lint      # Oxlint
 cd frontend && npm run build     # TypeScript + production build
 ```
 
-Recorded baseline at the release-candidate verification (2026-12-11, see
-[PROJECT_STATUS.md](PROJECT_STATUS.md)): backend `./mvnw clean test` —
-**1,375 tests, 0 failures**; frontend — **Vitest 203/203 (37 files)**, Oxlint
-clean, `tsc -b && vite build` passing. No CI workflow is committed in this
-repository, so these counts are the recorded local verification baseline —
-not a CI badge. Re-run the commands above to verify on your machine.
+Recorded baseline at the release-candidate verification (2026-12-24, see
+[PROJECT_STATUS.md](PROJECT_STATUS.md)): backend `./mvnw test` —
+**1,398 tests, 0 failures, 0 errors, 0 skipped**; frontend — **Vitest
+203/203 (37 files)**, Oxlint clean, `tsc -b && vite build` passing. No CI
+workflow is committed in this repository, so these counts are the recorded
+local verification baseline — not a CI badge. Re-run the commands above to
+verify on your machine.
 
 Deterministic engines are also covered by golden/pinning tests (e.g. the
 V1→V2 privacy-policy diff fixture), and end-to-end live verification against
@@ -574,7 +575,10 @@ SoubhNiyam/
 **Current maturity: feature-complete release candidate, verified locally.**
 Migrations Flyway V1–V28. Not deployed to a hosted production environment —
 there is no live URL, and this repository does not claim one. The frontend
-`vercel.json` contains only SPA rewrite rules.
+`vercel.json` contains the SPA rewrite plus production security headers
+(CSP, HSTS, frame denial, nosniff, referrer and permissions policies). A
+cross-origin API deployment must add its API origin to the CSP
+`connect-src` directive.
 
 Honest limitations to know before relying on or extending the system:
 
@@ -607,13 +611,19 @@ Honest limitations to know before relying on or extending the system:
 
 ---
 
+## License
+
+MIT © 2026 Soubhagya Kumar Behera. See [LICENSE](LICENSE).
+
+---
+
 ## Documentation
 
 | Document | Contents |
 | --- | --- |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | Approved design (§1–§31) with later implementation updates — pipeline, modules, domain model, security, API design. Note: several sections retain original planned-design wording and are explicitly marked historical/superseded in the document's section-status table — notably §4–§5 (Section stage), §§8–9 (PolicySection), §§10–16 (registration→classification), §§17–20 and §22 (PLANNED labels), §21 (formula corrected in place), §24, §27, §29 and §31; the implemented system extracts leaf-block lines and classifies via concept matching + scoring, as documented in the phase records. |
 | [DECISIONS.md](DECISIONS.md) | ADR record (ADR-001…ADR-038; ADR-037 Google Sign-In is superseded by ADR-038 recording its Phase 21-C removal): modular monolith, deterministic core, optional Ollama, claiming/retry/stale recovery, auth, rate limiting, CORS, deployment. The *why* behind every boundary above. |
-| [PROJECT_STATUS.md](PROJECT_STATUS.md) | Authoritative current state (top section, 2026-12-11) plus the full phase-by-phase history, verification record, and remaining blockers. Historical “in progress” summaries in the body are superseded by the Current State section. |
+| [PROJECT_STATUS.md](PROJECT_STATUS.md) | Authoritative current state (top section, 2026-12-24) plus the full phase-by-phase history, verification record, and remaining blockers. Historical “in progress” summaries in the body are superseded by the Current State section. |
 | [DEVELOPMENT.md](DEVELOPMENT.md) | Engineering rules, workflow (READ → UNDERSTAND → PLAN → IMPLEMENT → TEST → REPORT → STOP), and build/test/container commands. |
 | [docs/design-reference/](docs/design-reference/README.md) | Measured frontend design reference (near-black `#0D0D0D`, purple `#8A05FF`/`#D1B8FF`, green `#37CD8F`, hairline `#272727` borders, editorial grid). Reference only — never imported by the app. |
 

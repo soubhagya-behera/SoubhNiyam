@@ -3,7 +3,7 @@
 **Project:** SoubhNiyam
 **Repository:** policy-impact-engine
 
-## Current State — Release Candidate (authoritative, 2026-12-11)
+## Current State — Release Candidate (authoritative, 2026-12-24)
 
 This section supersedes the stale "Phase 2 IN PROGRESS / Next Phase"
 summaries below, which are retained unchanged as historical records. The
@@ -29,8 +29,8 @@ ARCHITECTURE.md §31 beyond those references.
   original implementation, not the current state. Email/password is the
   only sign-in path; do not re-enable Google Sign-In without a new ADR.
 - **Migrations:** Flyway V1–V28; Hibernate `validate`.
-- **Verified at this baseline:** backend `./mvnw clean test` — 1,375 tests,
-  0 failures/errors, BUILD SUCCESS (exit 0). Frontend — Vitest 203/203
+- **Verified at this baseline:** backend `./mvnw test` — 1,398 tests,
+  0 failures, 0 errors, 0 skipped, BUILD SUCCESS (exit 0). Frontend — Vitest 203/203
   (37 files, including the two tests added by PR #13), Oxlint clean,
   `tsc -b && vite build` passes. Live end-to-end (isolated QA Docker
   project, disposable accounts, real PostgreSQL + backend + headless

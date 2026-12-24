@@ -9,6 +9,10 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
+import java.util.concurrent.ScheduledFuture;
+import java.util.concurrent.ScheduledThreadPoolExecutor;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
@@ -61,6 +65,18 @@ public class HttpPolicyFetcher implements PolicyFetcher {
 	public static final long MAX_RESPONSE_BODY_BYTES = 1_048_576L;
 
 	private static final int READ_BUFFER_SIZE = 8192;
+
+	private static final ScheduledThreadPoolExecutor BODY_DEADLINE_SCHEDULER = createBodyDeadlineScheduler();
+
+	private static ScheduledThreadPoolExecutor createBodyDeadlineScheduler() {
+		ScheduledThreadPoolExecutor scheduler = new ScheduledThreadPoolExecutor(1, runnable -> {
+			Thread thread = new Thread(runnable, "policy-body-deadline");
+			thread.setDaemon(true);
+			return thread;
+		});
+		scheduler.setRemoveOnCancelPolicy(true);
+		return scheduler;
+	}
 
 	private static final Duration DEFAULT_CONNECT_TIMEOUT = Duration.ofSeconds(5);
 	private static final Duration DEFAULT_REQUEST_TIMEOUT = Duration.ofSeconds(10);
@@ -198,8 +214,17 @@ public class HttpPolicyFetcher implements PolicyFetcher {
 	 * Reads the response stream up to {@code maxResponseBodyBytes + 1} bytes.
 	 * Fails with {@link PolicyFetchException} as soon as the limit is
 	 * exceeded, without allocating the full oversized payload.
+	 *
+	 * <p>The request timeout covers waiting for response headers. A separate
+	 * watchdog closes the body stream when it expires while the body is still
+	 * being read, so a stalled body cannot hold a worker thread indefinitely.
 	 */
 	private String readBoundedBody(InputStream bodyStream, String url, int status) {
+		AtomicBoolean deadlineExceeded = new AtomicBoolean(false);
+		ScheduledFuture<?> deadline = BODY_DEADLINE_SCHEDULER.schedule(() -> {
+			deadlineExceeded.set(true);
+			closeQuietly(bodyStream);
+		}, requestTimeout.toMillis(), TimeUnit.MILLISECONDS);
 		try (InputStream in = bodyStream) {
 			ByteArrayOutputStream buffer = new ByteArrayOutputStream();
 			byte[] chunk = new byte[READ_BUFFER_SIZE];
@@ -221,8 +246,17 @@ public class HttpPolicyFetcher implements PolicyFetcher {
 			throw ex;
 		}
 		catch (IOException ex) {
+			if (deadlineExceeded.get()) {
+				throw new PolicyFetchException(
+						"Timed out reading response body for URL: " + url + " after "
+								+ requestTimeout.toMillis() + " ms",
+						status, ex, true);
+			}
 			throw new PolicyFetchException("Failed to fetch URL: " + url + " — " + ex.getMessage(), status,
 					ex, true);
+		}
+		finally {
+			deadline.cancel(false);
 		}
 	}
 

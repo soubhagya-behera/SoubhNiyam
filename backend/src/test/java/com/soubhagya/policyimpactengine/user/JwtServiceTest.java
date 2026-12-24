@@ -169,6 +169,20 @@ class JwtServiceTest {
 	}
 
 	@Test
+	void nonPositiveAccessTokenTtlFailsFast() {
+		Clock clock = Clock.fixed(NOW, ZoneOffset.UTC);
+
+		assertThatThrownBy(() -> new JwtService(
+						new JwtProperties(SECRET, Duration.ZERO, null), clock))
+				.isInstanceOf(IllegalStateException.class)
+				.hasMessageContaining("security.jwt.access-token-ttl must be positive");
+		assertThatThrownBy(() -> new JwtService(
+						new JwtProperties(SECRET, Duration.ofSeconds(-1), null), clock))
+				.isInstanceOf(IllegalStateException.class)
+				.hasMessageContaining("security.jwt.access-token-ttl must be positive");
+	}
+
+	@Test
 	void issueRejectsNullUser() {
 		assertThatThrownBy(() -> serviceAt(NOW).issueAccessToken(null))
 				.isInstanceOf(IllegalArgumentException.class);
