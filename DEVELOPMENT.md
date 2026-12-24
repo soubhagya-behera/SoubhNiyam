@@ -80,7 +80,7 @@ After a phase is completed and verified, update PROJECT_STATUS.md (see rule 25) 
 Backend (from `backend/`; requires a running Docker daemon for Testcontainers):
 
 ```bash
-./mvnw test       # run the full test suite (1,375 tests at the release-candidate baseline)
+./mvnw test       # run the full test suite (1,398 tests verified 2026-12-24)
 ./mvnw verify     # run the full lifecycle including integration checks
 ```
 

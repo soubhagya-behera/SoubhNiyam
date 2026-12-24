@@ -8,3 +8,9 @@
 # .gitignore for frontend/node_modules; this covers any stray
 # root-level install or tool cache (e.g. vitest .vite output).
 node_modules/
+
+# Local editor and OS metadata (never commit; local files may remain).
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

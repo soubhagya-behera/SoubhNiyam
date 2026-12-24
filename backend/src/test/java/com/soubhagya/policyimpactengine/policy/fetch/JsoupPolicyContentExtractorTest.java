@@ -1,6 +1,8 @@
 package com.soubhagya.policyimpactengine.policy.fetch;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.catchThrowable;
 
 import java.util.List;
 
@@ -81,6 +83,44 @@ class JsoupPolicyContentExtractorTest {
 		assertThat(text).contains("First paragraph");
 		assertThat(text).contains("bold tail");
 		assertThat(text).doesNotContain("<");
+	}
+
+	@Test
+	void excessiveNestingFailsAsPermanentFetchException() {
+		StringBuilder html = new StringBuilder("<html><body>");
+		int depth = JsoupPolicyContentExtractor.MAX_DOM_DEPTH + 10;
+		for (int i = 0; i < depth; i++) {
+			html.append("<div>");
+		}
+		html.append("<p>deep text</p>");
+		for (int i = 0; i < depth; i++) {
+			html.append("</div>");
+		}
+		html.append("</body></html>");
+
+		Throwable thrown = catchThrowable(() -> extractor.extract(html.toString()));
+
+		assertThat(thrown)
+				.isInstanceOf(PolicyFetchException.class)
+				.hasMessageContaining("maximum traversal depth");
+		assertThat(((PolicyFetchException) thrown).isTransientFailure()).isFalse();
+	}
+
+	@Test
+	void excessiveNodeCountFailsAsPermanentFetchException() {
+		int paragraphs = JsoupPolicyContentExtractor.MAX_DOM_NODES / 2 + 1;
+		StringBuilder html = new StringBuilder("<html><body>");
+		for (int i = 0; i < paragraphs; i++) {
+			html.append("<p>x</p>");
+		}
+		html.append("</body></html>");
+
+		Throwable thrown = catchThrowable(() -> extractor.extract(html.toString()));
+
+		assertThat(thrown)
+				.isInstanceOf(PolicyFetchException.class)
+				.hasMessageContaining("maximum node count");
+		assertThat(((PolicyFetchException) thrown).isTransientFailure()).isFalse();
 	}
 
 	@Test

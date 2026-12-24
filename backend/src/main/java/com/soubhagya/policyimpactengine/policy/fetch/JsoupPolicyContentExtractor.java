@@ -1,6 +1,9 @@
 package com.soubhagya.policyimpactengine.policy.fetch;
 
+import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Deque;
+import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Set;
 
@@ -45,6 +48,20 @@ public class JsoupPolicyContentExtractor implements PolicyContentExtractor {
 			"table", "thead", "tbody", "tfoot", "tr", "td", "th",
 			"ul", "ol", "dl");
 
+	/**
+	 * Maximum nesting depth traversed below {@code body}. Exceeding it fails
+	 * with a permanent {@link PolicyFetchException} instead of risking a
+	 * stack overflow on hostile or malformed HTML.
+	 */
+	static final int MAX_DOM_DEPTH = 256;
+
+	/**
+	 * Maximum number of DOM nodes visited below {@code body}. Exceeding it
+	 * fails with a permanent {@link PolicyFetchException} rather than doing
+	 * unbounded extraction work.
+	 */
+	static final int MAX_DOM_NODES = 20_000;
+
 	@Override
 	public String extract(String html) {
 		if (html == null || html.isBlank()) {
@@ -61,8 +78,47 @@ public class JsoupPolicyContentExtractor implements PolicyContentExtractor {
 		return String.join("\n", lines);
 	}
 
-	private static void collectBlocks(Element parent, List<String> lines) {
-		for (Node node : parent.childNodes()) {
+	private static void collectBlocks(Element body, List<String> lines) {
+		List<Node> nodes = new ArrayList<>();
+		Deque<NodeDepth> pending = new ArrayDeque<>();
+		pending.push(new NodeDepth(body, 0));
+		while (!pending.isEmpty()) {
+			NodeDepth current = pending.pop();
+			if (current.depth() > MAX_DOM_DEPTH) {
+				throw new PolicyFetchException(
+						"HTML content exceeded maximum traversal depth of " + MAX_DOM_DEPTH);
+			}
+			if (nodes.size() >= MAX_DOM_NODES) {
+				throw new PolicyFetchException(
+						"HTML content exceeded maximum node count of " + MAX_DOM_NODES);
+			}
+			nodes.add(current.node());
+			List<Node> children = current.node().childNodes();
+			for (int i = children.size() - 1; i >= 0; i--) {
+				pending.push(new NodeDepth(children.get(i), current.depth() + 1));
+			}
+		}
+
+		IdentityHashMap<Element, Boolean> hasBlockDescendant = new IdentityHashMap<>();
+		for (int i = nodes.size() - 1; i >= 0; i--) {
+			if (nodes.get(i) instanceof Element element) {
+				boolean has = false;
+				for (Node child : element.childNodes()) {
+					if (child instanceof Element childElement
+							&& (BLOCK_TAGS.contains(childElement.normalName())
+									|| Boolean.TRUE.equals(hasBlockDescendant.get(childElement)))) {
+						has = true;
+						break;
+					}
+				}
+				hasBlockDescendant.put(element, has);
+			}
+		}
+
+		Deque<Node> traversal = new ArrayDeque<>();
+		pushChildren(body, traversal);
+		while (!traversal.isEmpty()) {
+			Node node = traversal.pop();
 			if (node instanceof TextNode textNode) {
 				String text = textNode.text().trim();
 				if (!text.isEmpty()) {
@@ -70,8 +126,8 @@ public class JsoupPolicyContentExtractor implements PolicyContentExtractor {
 				}
 			}
 			else if (node instanceof Element child) {
-				if (hasBlockDescendant(child)) {
-					collectBlocks(child, lines);
+				if (Boolean.TRUE.equals(hasBlockDescendant.get(child))) {
+					pushChildren(child, traversal);
 				}
 				else {
 					String text = child.text().trim();
@@ -83,12 +139,13 @@ public class JsoupPolicyContentExtractor implements PolicyContentExtractor {
 		}
 	}
 
-	private static boolean hasBlockDescendant(Element element) {
-		for (Element descendant : element.getAllElements()) {
-			if (descendant != element && BLOCK_TAGS.contains(descendant.normalName())) {
-				return true;
-			}
+	private static void pushChildren(Element parent, Deque<Node> traversal) {
+		List<Node> children = parent.childNodes();
+		for (int i = children.size() - 1; i >= 0; i--) {
+			traversal.push(children.get(i));
 		}
-		return false;
+	}
+
+	private record NodeDepth(Node node, int depth) {
 	}
 }

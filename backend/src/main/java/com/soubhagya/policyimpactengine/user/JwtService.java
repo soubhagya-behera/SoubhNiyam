@@ -29,10 +29,12 @@ import com.nimbusds.jwt.SignedJWT;
  * The injected {@link Clock} pins time in tests; production reuses the
  * shared system-UTC clock bean.
  *
- * <p>Phase 14-A/1 resolves the refresh-token lifetime bound from
+ * <p>Phase 14-A/1 resolves the token lifetimes from
+ * {@code security.jwt.access-token-ttl} and
  * {@code security.jwt.refresh-token-ttl} (see DECISIONS.md ADR-029):
- * null resolves to the 30-day default; zero or negative values fail
- * fast at startup. No refresh issuance or validation lives here yet.
+ * null resolves to the 15-minute / 30-day defaults; zero or negative
+ * values fail fast at startup. No refresh issuance or validation lives
+ * here yet.
  */
 @Service
 public class JwtService {
@@ -61,9 +63,13 @@ public class JwtService {
 			throw new IllegalStateException("security.jwt.secret must be at least 32 UTF-8 bytes");
 		}
 		this.secret = key;
-		this.accessTokenTtl = properties.accessTokenTtl() != null
+		Duration accessTtl = properties.accessTokenTtl() != null
 				? properties.accessTokenTtl()
 				: DEFAULT_ACCESS_TOKEN_TTL;
+		if (accessTtl.isZero() || accessTtl.isNegative()) {
+			throw new IllegalStateException("security.jwt.access-token-ttl must be positive");
+		}
+		this.accessTokenTtl = accessTtl;
 		Duration refreshTtl = properties.refreshTokenTtl() != null
 				? properties.refreshTokenTtl()
 				: DEFAULT_REFRESH_TOKEN_TTL;

@@ -2,12 +2,15 @@ package com.soubhagya.policyimpactengine.policy.fetch;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.catchThrowable;
 
 import java.io.IOException;
 import java.io.OutputStream;
 import java.net.InetSocketAddress;
 import java.time.Duration;
+import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -32,11 +35,13 @@ class HttpPolicyFetcherTest {
 
 	private HttpServer server;
 	private String baseUrl;
+	private CountDownLatch stalledBodyRelease;
 
 	@BeforeEach
 	void startServer() throws IOException {
 		server = HttpServer.create(new InetSocketAddress(0), 0);
 		server.setExecutor(Executors.newCachedThreadPool());
+		stalledBodyRelease = new CountDownLatch(1);
 
 		server.createContext("/ok", new FixedResponseHandler(200, "text/html; charset=utf-8",
 				"<html><body>Privacy Policy v1</body></html>"));
@@ -62,6 +67,28 @@ class HttpPolicyFetcherTest {
 			}
 		});
 
+		server.createContext("/stalled-body", exchange -> {
+			exchange.getResponseHeaders().add("Content-Type", "text/plain");
+			exchange.sendResponseHeaders(200, 100);
+			try (OutputStream os = exchange.getResponseBody()) {
+				os.write("partial".getBytes());
+				os.flush();
+				try {
+					stalledBodyRelease.await(5, TimeUnit.SECONDS);
+				}
+				catch (InterruptedException e) {
+					Thread.currentThread().interrupt();
+				}
+				try {
+					os.write("rest".getBytes());
+					os.flush();
+				}
+				catch (IOException ignored) {
+					// Client closed the stalled body at the deadline.
+				}
+			}
+		});
+
 		server.start();
 		int port = server.getAddress().getPort();
 		baseUrl = "http://localhost:" + port;
@@ -69,6 +96,9 @@ class HttpPolicyFetcherTest {
 
 	@AfterEach
 	void stopServer() {
+		if (stalledBodyRelease != null) {
+			stalledBodyRelease.countDown();
+		}
 		if (server != null) {
 			server.stop(0);
 		}
@@ -120,6 +150,22 @@ class HttpPolicyFetcherTest {
 
 		assertThatThrownBy(() -> fetcher.fetch(baseUrl + "/slow"))
 				.isInstanceOf(PolicyFetchException.class);
+	}
+
+	@Test
+	void stalledResponseBodyIsCutOffByBodyReadDeadline() {
+		HttpPolicyFetcher fetcher = permissiveFetcher(
+				Duration.ofSeconds(1), Duration.ofMillis(250));
+		long startedAt = System.nanoTime();
+
+		Throwable thrown = catchThrowable(() -> fetcher.fetch(baseUrl + "/stalled-body"));
+		long elapsedMillis = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - startedAt);
+
+		assertThat(thrown)
+				.isInstanceOf(PolicyFetchException.class)
+				.hasMessageContaining("Timed out reading response body");
+		assertThat(((PolicyFetchException) thrown).isTransientFailure()).isTrue();
+		assertThat(elapsedMillis).isLessThan(2_000L);
 	}
 
 	@Test
